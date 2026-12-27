@@ -28,13 +28,11 @@ export async function GET(req: Request) {
         db
           .collection(COLLECTIONS.ACTIVITIES)
           .where("userId", "==", ctx.uid)
-          .orderBy("startAt", "asc")
           .limit(300)
           .get(),
         db
           .collection(COLLECTIONS.PROJECTS)
           .where("userId", "==", ctx.uid)
-          .orderBy("createdAt", "desc")
           .limit(50)
           .get(),
         db
@@ -46,12 +44,12 @@ export async function GET(req: Request) {
         getUserMonthlyUsage(ctx.uid),
       ]);
 
-    const activities = activitiesSnap.docs.map(
-      (d) => ({ ...(d.data() as Activity), id: d.id })
-    );
-    const projects = projectsSnap.docs.map(
-      (d) => ({ ...(d.data() as Project), id: d.id })
-    );
+    const activities = activitiesSnap.docs
+      .map((d) => ({ ...(d.data() as Activity), id: d.id }))
+      .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+    const projects = projectsSnap.docs
+      .map((d) => ({ ...(d.data() as Project), id: d.id }))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     const incompleteChecklists = pendingChecklistsSnap.docs.map(
       (d) => ({ ...(d.data() as ChecklistItem), id: d.id })
     );

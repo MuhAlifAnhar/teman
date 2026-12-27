@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 
+export const instant = false;
+
 function AppLoadingFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">

@@ -14,7 +14,6 @@ export async function GET(req: Request) {
       db
         .collection(COLLECTIONS.PROJECTS)
         .where("userId", "==", ctx.uid)
-        .orderBy("createdAt", "desc")
         .limit(100)
         .get(),
       db
@@ -34,15 +33,17 @@ export async function GET(req: Request) {
       countsByProject.set(a.projectId, prev);
     }
 
-    const items = projSnap.docs.map((d) => {
-      const p = { ...(d.data() as Project), id: d.id };
-      const counts = countsByProject.get(d.id) ?? { total: 0, completed: 0 };
-      return {
-        ...p,
-        activityCount: counts.total,
-        completedActivityCount: counts.completed,
-      };
-    });
+    const items = projSnap.docs
+      .map((d) => {
+        const p = { ...(d.data() as Project), id: d.id };
+        const counts = countsByProject.get(d.id) ?? { total: 0, completed: 0 };
+        return {
+          ...p,
+          activityCount: counts.total,
+          completedActivityCount: counts.completed,
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return NextResponse.json({ items });
   } catch (err) {

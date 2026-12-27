@@ -88,7 +88,7 @@ interface DashboardResponse {
 }
 
 export default function DashboardPage() {
-  const { profile, preferences } = useAuth();
+  const { firebaseUser, profile, preferences } = useAuth();
   const [data, setData] = React.useState<DashboardResponse | null>(null);
   const [projects, setProjects] = React.useState<Project[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -115,8 +115,9 @@ export default function DashboardPage() {
   }, []);
 
   React.useEffect(() => {
+    if (!firebaseUser) return;
     loadDashboard();
-  }, [loadDashboard]);
+  }, [firebaseUser, loadDashboard]);
 
   const greeting = getGreetingByTimezone(tz);
   const todayLabel = formatIndonesianDate(new Date(), tz, {
