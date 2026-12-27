@@ -145,12 +145,23 @@ async function callGeminiSingleModel(
   }
 }
 
+const USER_FRIENDLY_AI_ERROR =
+  "Maaf, asisten AI sedang sibuk. Silakan coba beberapa saat lagi atau kelola aktivitas secara manual.";
+
 async function callGeminiJson(
   systemPrompt: string,
   userPrompt: string
 ): Promise<string> {
-  const { apiKey, modelIds } = getGeminiEnv();
-  let lastError: AppError | null = null;
+  let apiKey: string;
+  let modelIds: string[];
+  try {
+    const env = getGeminiEnv();
+    apiKey = env.apiKey;
+    modelIds = env.modelIds;
+  } catch (err) {
+    console.error("[TEMAN AI] Konfigurasi API Gemini belum tersedia:", err);
+    throw new AppError(USER_FRIENDLY_AI_ERROR, 503, "AI_UNAVAILABLE");
+  }
 
   for (const modelId of modelIds) {
     try {
@@ -161,24 +172,18 @@ async function callGeminiJson(
           ? err
           : new AppError("Layanan Gemini AI sedang tidak tersedia.", 502, "AI_UNAVAILABLE");
 
+      // Log detail teknis (termasuk status API key/model) hanya di console log server
+      console.error(`[TEMAN AI] Error pada model ${modelId}:`, appErr.message);
+
       // Jangan fallback jika API key sendiri tidak valid
       if (appErr.code === "AI_AUTH_ERROR") {
-        throw appErr;
+        throw new AppError(USER_FRIENDLY_AI_ERROR, 503, "AI_UNAVAILABLE");
       }
-
-      lastError = appErr;
-      console.warn(`[TEMAN AI] Fallback dari ${modelId}: ${appErr.message}`);
     }
   }
 
-  throw (
-    lastError ??
-    new AppError(
-      "Seluruh model Gemini sedang tidak tersedia. Coba lagi beberapa saat lagi.",
-      502,
-      "AI_UNAVAILABLE"
-    )
-  );
+  console.error("[TEMAN AI] Seluruh model Gemini gagal merespons.");
+  throw new AppError(USER_FRIENDLY_AI_ERROR, 503, "AI_UNAVAILABLE");
 }
 
 export class GeminiAiProvider implements AiProvider {
