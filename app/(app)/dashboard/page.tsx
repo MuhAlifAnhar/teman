@@ -49,7 +49,7 @@ import {
   getRelativeTimeLabel,
 } from "@/lib/datetime";
 import type { Activity, MonthlyUsage, PlanQuota, Project } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, getGoogleMapsUrl } from "@/lib/utils";
 
 interface DashboardResponse {
   timezone: string;
@@ -237,10 +237,15 @@ export default function DashboardPage() {
                     · {formatIndonesianTime(data.nextActivity.startAt, tz)}
                   </span>
                   {data.nextActivity.location && (
-                    <span className="inline-flex items-center gap-1.5">
+                    <a
+                      href={getGoogleMapsUrl(data.nextActivity.location)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 hover:underline"
+                    >
                       <MapPin className="h-3.5 w-3.5" />
                       {data.nextActivity.location}
-                    </span>
+                    </a>
                   )}
                 </div>
                 {(data.nextActivity.checklistTotal ?? 0) > 0 && (

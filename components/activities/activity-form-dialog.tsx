@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,6 +27,7 @@ import {
   TIMEZONE_OPTIONS,
 } from "@/lib/constants";
 import { localInputToUtcIso, utcIsoToLocalInput } from "@/lib/datetime";
+import { getGoogleMapsUrl } from "@/lib/utils";
 import type {
   Activity,
   ActivityCategory,
@@ -367,7 +368,11 @@ export function ActivityFormDialog({
             <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
               <Checkbox
                 checked={createGoogleMeet}
-                onCheckedChange={(v) => setCreateGoogleMeet(Boolean(v))}
+                onCheckedChange={(v) => {
+                  const checked = Boolean(v);
+                  setCreateGoogleMeet(checked);
+                  if (checked) setSyncToGoogle(true);
+                }}
               />
               Buat link Google Meet
             </label>
@@ -375,10 +380,23 @@ export function ActivityFormDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="act-loc">Lokasi</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="act-loc">Lokasi</Label>
+                {location.trim() && (
+                  <a
+                    href={getGoogleMapsUrl(location)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                  >
+                    Buka di Google Maps
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
               <Input
                 id="act-loc"
-                placeholder="Mis: SMK Telkom Makassar"
+                placeholder="Nama tempat atau tempel link Google Maps"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
@@ -388,10 +406,20 @@ export function ActivityFormDialog({
               <Input
                 id="act-meet"
                 type="url"
-                placeholder="https://meet.google.com/..."
+                placeholder={
+                  createGoogleMeet
+                    ? "Otomatis dibuat saat disimpan"
+                    : "https://meet.google.com/..."
+                }
+                disabled={createGoogleMeet && !meetingUrl}
                 value={meetingUrl}
                 onChange={(e) => setMeetingUrl(e.target.value)}
               />
+              {createGoogleMeet && (
+                <p className="text-[11px] text-indigo-600">
+                  Link Google Meet akan dibuat otomatis melalui Google Calendar saat aktivitas disimpan.
+                </p>
+              )}
             </div>
           </div>
 

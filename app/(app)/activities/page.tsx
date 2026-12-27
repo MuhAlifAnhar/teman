@@ -28,7 +28,7 @@ import { apiFetch } from "@/lib/api/client";
 import { CATEGORY_META, PRIORITY_META, STATUS_META } from "@/lib/constants";
 import { formatIndonesianDateTime } from "@/lib/datetime";
 import type { Activity, PaginatedResponse, Project } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, getGoogleMapsUrl } from "@/lib/utils";
 
 export default function ActivitiesPage() {
   const searchParams = useSearchParams();
@@ -297,10 +297,16 @@ export default function ActivitiesPage() {
                         {formatIndonesianDateTime(act.startAt, act.timezone || tz)}
                       </span>
                       {act.location && (
-                        <span className="inline-flex items-center gap-1">
+                        <a
+                          href={getGoogleMapsUrl(act.location)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 hover:text-indigo-600 hover:underline"
+                          title="Buka di Google Maps"
+                        >
                           <MapPin className="h-3.5 w-3.5" />
                           {act.location}
-                        </span>
+                        </a>
                       )}
                       {act.meetingUrl && (
                         <a

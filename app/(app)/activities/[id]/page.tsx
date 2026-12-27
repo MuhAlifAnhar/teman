@@ -45,7 +45,7 @@ import type {
   Project,
   Reminder,
 } from "@/lib/types";
-import { cn, formatFileSize } from "@/lib/utils";
+import { cn, formatFileSize, getGoogleMapsUrl } from "@/lib/utils";
 
 export default function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -370,10 +370,17 @@ export default function ActivityDetailPage() {
               {formatIndonesianDateTime(activity.endAt, tz)}
             </span>
             {activity.location && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-slate-400" />
+              <a
+                href={getGoogleMapsUrl(activity.location)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 hover:underline font-medium"
+                title="Buka lokasi di Google Maps"
+              >
+                <MapPin className="h-4 w-4 text-indigo-500" />
                 {activity.location}
-              </span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
             )}
             <span className="text-xs text-slate-500 self-center">
               Pengulangan: {RECURRENCE_LABELS[activity.recurrence?.frequency || "none"]}

@@ -45,6 +45,12 @@ export function isValidHttpUrl(url: string | null | undefined): boolean {
   }
 }
 
+export function getGoogleMapsUrl(location: string): string {
+  const trimmed = location.trim();
+  if (isValidHttpUrl(trimmed)) return trimmed;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

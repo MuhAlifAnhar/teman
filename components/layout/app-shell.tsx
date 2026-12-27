@@ -61,29 +61,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [loading, configured, firebaseUser, router, pathname]);
 
   if (!configured) {
-    return (
-      <>
-        <FirebaseConfigNotice missingKeys={missingKeys} />
-        <div className="hidden" aria-hidden="true">
-          <React.Suspense fallback={null}>{children}</React.Suspense>
-        </div>
-      </>
-    );
+    return <FirebaseConfigNotice missingKeys={missingKeys} />;
   }
 
   if (loading || !firebaseUser) {
     return (
-      <>
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-9 w-9 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin" />
-            <p className="text-sm text-slate-500">Memuat ruang kerja TEMAN…</p>
-          </div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-9 w-9 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin" />
+          <p className="text-sm text-slate-500">Memuat ruang kerja TEMAN…</p>
         </div>
-        <div className="hidden" aria-hidden="true">
-          <React.Suspense fallback={null}>{children}</React.Suspense>
-        </div>
-      </>
+      </div>
     );
   }
 
