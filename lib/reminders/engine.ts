@@ -547,65 +547,65 @@ export async function processDueReminders(options?: {
   let sent = 0;
   let failed = 0;
   let skipped = 0;
-  let lastDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null;
+  const nowMs = Date.now();
 
-  while (scanned < maxTotal) {
-    let query = db
-      .collection(COLLECTIONS.REMINDERS)
-      .where("status", "in", ["pending", "processing"])
-      .where("scheduledAt", "<=", nowIso)
-      .orderBy("scheduledAt", "asc")
-      .limit(Math.min(BATCH_SIZE, maxTotal - scanned));
+  const snap = await db
+    .collection(COLLECTIONS.REMINDERS)
+    .where("status", "in", ["pending", "processing"])
+    .limit(Math.max(BATCH_SIZE, maxTotal * 4))
+    .get();
 
-    if (lastDoc) {
-      query = query.startAfter(lastDoc);
+  const dueDocs = snap.docs
+    .filter((doc) => {
+      const r = doc.data() as Reminder;
+      const schedMs = new Date(r.scheduledAt).getTime();
+      return !Number.isNaN(schedMs) && schedMs <= nowMs;
+    })
+    .sort((a, b) => {
+      const ta = new Date((a.data() as Reminder).scheduledAt).getTime();
+      const tb = new Date((b.data() as Reminder).scheduledAt).getTime();
+      return ta - tb;
+    })
+    .slice(0, maxTotal);
+
+  scanned = dueDocs.length;
+
+  const claimedBatch: Reminder[] = [];
+  for (const doc of dueDocs) {
+    const c = await claimReminderTransaction(doc.id, workerId);
+    if (c) {
+      claimedBatch.push(c);
+      claimed += 1;
     }
+  }
 
-    const snap = await query.get();
-    if (snap.empty) break;
-
-    lastDoc = snap.docs[snap.docs.length - 1];
-    scanned += snap.size;
-
-    const claimedBatch: Reminder[] = [];
-    for (const doc of snap.docs) {
-      const c = await claimReminderTransaction(doc.id, workerId);
-      if (c) {
-        claimedBatch.push(c);
-        claimed += 1;
-      }
+  // Batasi concurrency
+  for (let i = 0; i < claimedBatch.length; i += CONCURRENCY) {
+    const slice = claimedBatch.slice(i, i + CONCURRENCY);
+    const outcomes = await Promise.all(
+      slice.map(async (r) => {
+        try {
+          return await executeSingleReminder(r);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Error eksekusi reminder";
+          await db.collection(COLLECTIONS.REMINDERS).doc(r.id).update({
+            status: "pending",
+            retryCount: (r.retryCount ?? 0) + 1,
+            nextRetryAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+            errorMessage: msg.slice(0, 300),
+            lockedBy: null,
+            processingStartedAt: null,
+            updatedAt: new Date().toISOString(),
+          });
+          return "failed" as const;
+        }
+      })
+    );
+    for (const o of outcomes) {
+      if (o === "sent") sent += 1;
+      else if (o === "failed") failed += 1;
+      else skipped += 1;
     }
-
-    // Batasi concurrency
-    for (let i = 0; i < claimedBatch.length; i += CONCURRENCY) {
-      const slice = claimedBatch.slice(i, i + CONCURRENCY);
-      const outcomes = await Promise.all(
-        slice.map(async (r) => {
-          try {
-            return await executeSingleReminder(r);
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : "Error eksekusi reminder";
-            await db.collection(COLLECTIONS.REMINDERS).doc(r.id).update({
-              status: "pending",
-              retryCount: (r.retryCount ?? 0) + 1,
-              nextRetryAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-              errorMessage: msg.slice(0, 300),
-              lockedBy: null,
-              processingStartedAt: null,
-              updatedAt: new Date().toISOString(),
-            });
-            return "failed" as const;
-          }
-        })
-      );
-      for (const o of outcomes) {
-        if (o === "sent") sent += 1;
-        else if (o === "failed") failed += 1;
-        else skipped += 1;
-      }
-    }
-
-    if (snap.size < BATCH_SIZE) break;
   }
 
   return { workerId, scanned, claimed, sent, failed, skipped, processedAt: nowIso };
