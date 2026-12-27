@@ -58,7 +58,7 @@ const FEATURES = [
   },
   {
     icon: Sparkles,
-    title: "AI Assistant (Hugging Face)",
+    title: "AI Assistant (Google Gemini)",
     description:
       "Ubah kalimat alami menjadi draf jadwal terstruktur, hasilkan checklist otomatis, susun Daily Briefing, dan dapatkan rekomendasi prioritas berbasis data asli.",
   },
@@ -306,7 +306,7 @@ export default function LandingPage() {
                   "Manajemen aktivitas, kalender & proyek",
                   "Checklist persiapan lengkap",
                   "Pengingat otomatis & WhatsApp (kuota bulanan)",
-                  "AI Assistant Hugging Face (kuota bulanan)",
+                  "AI Assistant Gemini (kuota bulanan)",
                   "Sinkronisasi Google Calendar OAuth",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">

@@ -81,48 +81,18 @@ export function getGeminiEnv() {
     throw new ConfigMissingError("Gemini AI", ["GEMINI_API_KEY"]);
   }
   const modelIds = Array.from(
-    new Set(
-      [
-        primaryModel,
-        ...fallbackRaw
-          .split(",")
-          .map((m) => m.trim())
-          .filter(Boolean),
-      ]
-    )
+    new Set([
+      primaryModel,
+      ...fallbackRaw
+        .split(",")
+        .map((m) => m.trim())
+        .filter(Boolean),
+    ])
   );
   return {
     apiKey,
     modelId: primaryModel,
     modelIds,
-  };
-}
-
-export function getActiveAiProviderName(): "gemini" | "huggingface" {
-  const explicit = getEnv("AI_PROVIDER")?.toLowerCase();
-  if (explicit === "gemini" || explicit === "huggingface") {
-    return explicit;
-  }
-  // Otomatis pakai Gemini jika GEMINI_API_KEY sudah diisi
-  if (getEnv("GEMINI_API_KEY")) return "gemini";
-  return "huggingface";
-}
-
-export function getHuggingFaceEnv() {
-  const apiToken = getEnv("HUGGINGFACE_API_TOKEN");
-  const modelId = getEnv("HUGGINGFACE_MODEL_ID");
-  const missing: string[] = [];
-  if (!apiToken) missing.push("HUGGINGFACE_API_TOKEN");
-  if (!modelId) missing.push("HUGGINGFACE_MODEL_ID");
-  if (missing.length > 0) {
-    throw new ConfigMissingError("Hugging Face AI", missing);
-  }
-  return {
-    apiToken: apiToken!,
-    modelId: modelId!,
-    baseUrl: (
-      getEnv("HUGGINGFACE_API_BASE_URL") ?? "https://router.huggingface.co/v1"
-    ).replace(/\/+$/, ""),
   };
 }
 
@@ -204,9 +174,6 @@ export function getSystemEnvStatus(): Record<string, boolean> {
     ),
     whatsappApi: Boolean(getEnv("WHATSAPP_API_URL") && getEnv("WHATSAPP_API_KEY")),
     geminiAi: Boolean(getEnv("GEMINI_API_KEY")),
-    huggingFaceAi: Boolean(
-      getEnv("HUGGINGFACE_API_TOKEN") && getEnv("HUGGINGFACE_MODEL_ID")
-    ),
     googleCalendarOAuth: Boolean(
       getEnv("GOOGLE_CLIENT_ID") &&
         getEnv("GOOGLE_CLIENT_SECRET") &&

@@ -254,7 +254,7 @@ export default function AssistantPage() {
     <div className="space-y-5">
       <PageHeader
         title="AI Assistant"
-        description="Asisten AI cerdas (Google Gemini / Hugging Face). Selalu meminta konfirmasi sebelum menyimpan jadwal."
+        description="Didukung Google Gemini API dengan fallback model otomatis. Selalu meminta konfirmasi sebelum menyimpan jadwal."
         actions={
           usage && quotas ? (
             <Badge variant="outline" className="py-1 px-3 text-xs tabular-nums">

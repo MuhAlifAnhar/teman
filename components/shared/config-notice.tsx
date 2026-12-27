@@ -36,7 +36,7 @@ export function FirebaseConfigNotice({ missingKeys }: { missingKeys: string[] })
             </ul>
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Lihat daftar lengkap variabel server (Firebase Admin, WhatsApp ApiWa, Hugging Face,
+            Lihat daftar lengkap variabel server (Firebase Admin, WhatsApp ApiWa, Gemini AI,
             Google Calendar OAuth, Enkripsi &amp; Scheduler Secret) di file{" "}
             <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-800">.env.example</code>.
             Setelah menambahkan variabel, restart server pengembangan.

@@ -110,8 +110,8 @@ export default function IntegrationsOverviewPage() {
           <Card className="flex flex-col">
             <CardHeader>
               <Sparkles className="h-6 w-6 text-violet-600 mb-1" />
-              <CardTitle>AI Assistant</CardTitle>
-              <CardDescription>Gemini / Hugging Face</CardDescription>
+              <CardTitle>Gemini AI</CardTitle>
+              <CardDescription>Google Gemini API</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col justify-between gap-4 text-xs">
               <div className="space-y-2">

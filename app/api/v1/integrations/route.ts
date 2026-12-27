@@ -4,7 +4,7 @@ import {
   handleApiError,
   requireAuth,
 } from "@/lib/auth/server";
-import { getActiveAiProviderName, getSystemEnvStatus } from "@/lib/env";
+import { getSystemEnvStatus } from "@/lib/env";
 import { getGoogleIntegrationMeta } from "@/lib/integrations/google-calendar";
 import type { IntegrationSummary } from "@/lib/types";
 
@@ -36,18 +36,10 @@ export async function GET(req: Request) {
         conflictStrategy: preferences.conflictStrategy ?? "newest_wins",
       },
       ai: {
-        configuredOnServer:
-          getActiveAiProviderName() === "gemini"
-            ? envStatus.geminiAi
-            : envStatus.huggingFaceAi,
-        modelId:
-          getActiveAiProviderName() === "gemini"
-            ? envStatus.geminiAi
-              ? (process.env.GEMINI_MODEL_ID ?? "gemini-2.5-flash")
-              : null
-            : envStatus.huggingFaceAi
-              ? (process.env.HUGGINGFACE_MODEL_ID ?? null)
-              : null,
+        configuredOnServer: envStatus.geminiAi,
+        modelId: envStatus.geminiAi
+          ? (process.env.GEMINI_MODEL_ID ?? "gemini-4-hydrogen")
+          : null,
       },
     };
 

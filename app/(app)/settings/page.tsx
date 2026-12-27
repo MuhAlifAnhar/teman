@@ -47,7 +47,7 @@ const ITEMS = [
   {
     href: "/settings/integrations",
     title: "Ringkasan Semua Integrasi",
-    description: "Status koneksi server & akun untuk WhatsApp, Google Calendar, dan Hugging Face AI.",
+    description: "Status koneksi server & akun untuk WhatsApp, Google Calendar, dan Gemini AI.",
     icon: PlugZap,
   },
 ];

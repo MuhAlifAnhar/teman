@@ -2,7 +2,7 @@
 
 > *"Jangan Sekadar Mengingat Jadwal, Persiapkan Setiap Aktivitas."*
 
-Aplikasi manajemen aktivitas, checklist persiapan, proyek, pengingat WhatsApp otomatis, asisten AI (Hugging Face), dan sinkronisasi Google Calendar berbasis **Next.js 16 + TypeScript + Tailwind CSS v4 + Firebase + Vercel**.
+Aplikasi manajemen aktivitas, checklist persiapan, proyek, pengingat WhatsApp otomatis, asisten AI (Google Gemini), dan sinkronisasi Google Calendar berbasis **Next.js 16 + TypeScript + Tailwind CSS v4 + Firebase + Vercel**.
 
 Seluruh integrasi berjalan dalam **mode asli penuh (strict)** tanpa data mock/demo.
 
@@ -27,8 +27,8 @@ Seluruh integrasi berjalan dalam **mode asli penuh (strict)** tanpa data mock/de
    - Quiet Hours (defer/skip) berdasarkan zona waktu pengguna (default `Asia/Makassar` / WITA).
    - Locking idempoten berbasis Firestore transaction, stale-lock recovery, batching, concurrency cap, retry exponential backoff, dan `notification_logs`.
    - Endpoint ApiWa lengkap: `sendMessesage`, `sendMessesageMedia`, `sendMessesageGroup`, `sendMessesageMediaGroup`, `cekWhatsappNumber`.
-4. **AI Assistant (Hugging Face Inference Providers)**
-   - Provider modular (`lib/ai/provider.ts`, `lib/ai/huggingface.ts`).
+4. **AI Assistant (Google Gemini API)**
+   - Provider modular (`lib/ai/provider.ts`, `lib/ai/gemini.ts`) dengan fallback model otomatis (`gemini-4-hydrogen` → `gemini-3.6-flash` → `gemini-flash-latest` → `gemini-2.5-flash-lite`).
    - `parseActivity()`, `generateChecklist()`, `summarizeSchedule()`, `generateDailyBriefing()`, `prioritizeActivities()`, `generatePreparationPlan()`.
    - Anti-halusinasi berbasis data Firestore asli, rate limiting, validasi schema Zod, selalu meminta konfirmasi pengguna sebelum menyimpan jadwal.
 5. **Google Calendar & Optional Google Meet**
@@ -105,7 +105,7 @@ npm run dev
 
 1. **WhatsApp ApiWa (Outbound Only):** Dokumentasi ApiWa yang tersedia hanya menyediakan pengiriman pesan keluar dan cek nomor. Fitur chatbot inbound memerlukan webhook resmi dari penyedia ApiWa.
 2. **Vercel Cron Jobs:** File `vercel.json` menjadwalkan `/api/v1/internal/scheduler/process-reminders` setiap 5 menit (`*/5 * * * *`). Pada paket **Vercel Hobby**, cron dibatasi 1x per hari — ubah jadwal atau gunakan Vercel Pro / Google Cloud Scheduler / cron eksternal yang memanggil endpoint `POST` dengan header `x-scheduler-secret`.
-3. **Hugging Face Inference Providers:** Gunakan `HUGGINGFACE_MODEL_ID` yang aktif tersedia pada akun Inference Providers Anda (default contoh: `meta-llama/Llama-3.1-8B-Instruct`).
+3. **Google Gemini API:** Ambil API key di [Google AI Studio](https://aistudio.google.com/app/apikey) lalu isi `GEMINI_API_KEY`, `GEMINI_MODEL_ID`, dan `GEMINI_FALLBACK_MODELS` di `.env.local` / Vercel.
 4. **Google OAuth:** Daftarkan `GOOGLE_REDIRECT_URI` (mis. `https://domain-anda.vercel.app/api/v1/integrations/google/callback`) di Google Cloud Console → OAuth 2.0 Client IDs.
 5. **Firebase Spark vs Blaze:** Firestore Admin SDK & Auth bekerja di paket Spark dengan batas kuota harian. Periksa kebutuhan penyimpanan & trafik sebelum membuka akses publik skala besar.
 6. **FCM Web Push (VAPID):** Buka Firebase Console → Project Settings → Cloud Messaging → Web Push certificates, lalu isi `NEXT_PUBLIC_FIREBASE_VAPID_KEY` di `.env.local` / Vercel. Web Push wajib berjalan di HTTPS (atau `localhost` saat pengembangan). Pada iOS, pengguna harus memasang TEMAN ke layar utama melalui Safari (iOS 16.4+) terlebih dahulu sebelum mengaktifkan notifikasi.

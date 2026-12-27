@@ -1,21 +1,14 @@
-import { getActiveAiProviderName } from "../env";
 import { GeminiAiProvider } from "./gemini";
-import { HuggingFaceAiProvider } from "./huggingface";
 import type { AiProvider } from "./provider";
 
 let cachedProvider: AiProvider | null = null;
-let cachedName: string | null = null;
 
 /**
- * Factory provider AI modular — otomatis memilih Gemini jika GEMINI_API_KEY
- * terisi (atau AI_PROVIDER=gemini), jika tidak menggunakan Hugging Face.
+ * Factory provider AI modular menggunakan Google Gemini API.
  */
 export function getAiProvider(): AiProvider {
-  const target = getActiveAiProviderName();
-  if (!cachedProvider || cachedName !== target) {
-    cachedProvider =
-      target === "gemini" ? new GeminiAiProvider() : new HuggingFaceAiProvider();
-    cachedName = target;
+  if (!cachedProvider) {
+    cachedProvider = new GeminiAiProvider();
   }
   return cachedProvider;
 }
