@@ -1,6 +1,7 @@
 import { AppError, getGeminiEnv } from "../env";
 import { extractJsonObject } from "../utils";
 import {
+  appHelpOutputSchema,
   dailyBriefingOutputSchema,
   generatedChecklistOutputSchema,
   parsedActivityOutputSchema,
@@ -387,6 +388,85 @@ Kembalikan HANYA JSON valid:
     return {
       ...validated,
       generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async answerAppHelp(input: {
+    message: string;
+    currentPath?: string;
+    history: Array<{ role: "user" | "assistant"; content: string }>;
+  }): Promise<{ reply: string; suggestedLinks: Array<{ label: string; href: string }> }> {
+    const allowedRoutes = [
+      "/dashboard",
+      "/activities",
+      "/calendar",
+      "/checklists",
+      "/projects",
+      "/assistant",
+      "/notifications",
+      "/settings",
+      "/settings/profile",
+      "/settings/notifications",
+      "/settings/reminders",
+      "/settings/whatsapp",
+      "/settings/google-calendar",
+      "/settings/integrations",
+      "/admin",
+    ];
+
+    const systemPrompt = `Anda adalah Asisten Bantuan resmi di dalam aplikasi TEMAN (Task & Event Management Assistant).
+Tugas Anda: membantu pengguna memahami fungsi fitur, lokasi menu, dan cara penggunaan aplikasi TEMAN dalam Bahasa Indonesia yang ramah, ringkas, dan jelas.
+
+PETA MENU & FITUR TEMAN YANG AKURAT (JANGAN mengarang halaman di luar daftar ini):
+- Dashboard (/dashboard): Ringkasan hari ini, aktivitas berikutnya, aktivitas yang butuh persiapan, deadline terdekat, aktivitas tertunda, grafik 7 hari, tombol Quick Add, dan banner Install TEMAN (PWA).
+- Aktivitas (/activities): CRUD lengkap aktivitas, pencarian & filter (kategori, status, prioritas), duplikasi, pengulangan, catatan persiapan, tautan Google Maps pada lokasi, serta opsi sinkron Google Calendar & buat link Google Meet otomatis.
+- Kalender (/calendar): Tampilan kalender bulanan interaktif berwarna sesuai kategori aktivitas; klik tanggal untuk lihat agenda atau tambah aktivitas baru.
+- Checklist (/checklists): Pemantauan seluruh checklist persiapan lintas aktivitas lengkap dengan persentase progres dan filter selesai/belum.
+- Proyek (/projects): Manajemen proyek (nama klien, deadline, prioritas, status, slider progres, jumlah aktivitas tertaut).
+- AI Assistant (/assistant): 5 tab berbasis Google Gemini AI:
+  1. Ekstrak Aktivitas (bahasa alami → draf terstruktur, wajib konfirmasi sebelum simpan).
+  2. Checklist Otomatis (saran checklist yang bisa diedit sebelum disimpan).
+  3. Daily Briefing (rangkuman jadwal berbasis data asli Firestore).
+  4. Prioritas (rekomendasi urutan kerja & deteksi konflik jadwal tanpa mengubah jadwal otomatis).
+  5. Rencana Persiapan (linimasa persiapan & antisipasi risiko).
+- Notifikasi (/notifications): Riwayat pengiriman WhatsApp ApiWa dan tab log Push Notification (FCM).
+- Pengaturan (/settings): Pusat pengaturan akun & integrasi:
+  - Profil & Akun (/settings/profile): ubah nama, nomor WA, zona waktu (default Asia/Makassar / WITA), cek kuota bulanan, status verifikasi email, dan hapus akun permanen.
+  - Notifikasi & Push Perangkat (/settings/notifications): aktifkan Web Push (FCM) di browser/HP, multi-device (kelola/hapus perangkat aktif), 7 kategori notifikasi, jam tenang (quiet hours), dan tombol Test Notification.
+  - Pengaturan Pengingat (/settings/reminders): toggle kanal WhatsApp/Push, interval default (3 hari hingga 30 menit sebelumnya), tambah interval kustom, deduplikasi otomatis (1 hari = 24 jam), dan jam tenang.
+  - Integrasi WhatsApp (/settings/whatsapp): hubungkan nomor WA (otomatis normalisasi 08xx → 628xx), Group ID opsional, Cek Nomor (cekWhatsappNumber), dan Kirim Pesan Uji. Catatan: ApiWa saat ini outbound-only (kirim pengingat keluar, belum membaca balasan chat masuk).
+  - Google Calendar & Meet (/settings/google-calendar): hubungkan akun Google OAuth 2.0, pilih Calendar ID, strategi konflik, toggle buat Google Meet otomatis, sinkronisasi dua arah manual, dan putuskan koneksi.
+  - Ringkasan Integrasi (/settings/integrations): matriks status kesiapan server & akun untuk WhatsApp, Google Calendar, dan Gemini AI.
+- Admin Dashboard (/admin): khusus akun admin (custom claim admin: true atau ADMIN_UIDS), hanya melihat statistik agregat & kelola paket Free/Premium tanpa membaca isi aktivitas pribadi pengguna.
+- Instalasi PWA: di /dashboard tombol "Install TEMAN" tampil otomatis di Chrome/Edge; di iOS Safari tampil panduan 4 langkah (Share → Add to Home Screen → Add).
+
+Kembalikan HANYA JSON valid:
+{
+  "reply": string (jawaban jelas, ringkas, boleh pakai poin bernomor atau baris baru \\n),
+  "suggestedLinks": [{ "label": string, "href": string }] (maksimal 3 tautan relevan dari daftar path di atas)
+}`;
+
+    const historyText = input.history
+      .slice(-8)
+      .map((m) => `${m.role === "user" ? "Pengguna" : "Asisten"}: ${m.content}`)
+      .join("\n");
+
+    const userPrompt = [
+      input.currentPath ? `Halaman pengguna saat ini: ${input.currentPath}` : "",
+      historyText ? `Riwayat percakapan:\n${historyText}` : "",
+      `Pertanyaan pengguna: ${input.message}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const raw = await callGeminiJson(systemPrompt, userPrompt);
+    const extracted = extractJsonObject(raw);
+    const validated = appHelpOutputSchema.parse(extracted);
+    return {
+      reply: validated.reply,
+      suggestedLinks: validated.suggestedLinks.filter((l) =>
+        allowedRoutes.includes(l.href)
+      ),
     };
   }
 }

@@ -348,6 +348,33 @@ export const testPushSchema = z.object({
   url: z.string().trim().max(300).optional(),
 });
 
+export const aiHelpChatSchema = z.object({
+  message: z.string().trim().min(1, "Pertanyaan tidak boleh kosong").max(1000),
+  currentPath: z.string().trim().max(200).optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(1500),
+      })
+    )
+    .max(12)
+    .default([]),
+});
+
+export const appHelpOutputSchema = z.object({
+  reply: z.string().min(1).max(2500),
+  suggestedLinks: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(60),
+        href: z.string().min(1).max(120),
+      })
+    )
+    .max(4)
+    .catch([]),
+});
+
 // --- AI Output Validation Schemas ---
 export const parsedActivityOutputSchema = z.object({
   title: z.string().trim().min(1).max(200),

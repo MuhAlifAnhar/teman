@@ -24,6 +24,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
 import { FirebaseConfigNotice } from "@/components/shared/config-notice";
+import { TemanHelpChatbot } from "@/components/chat/teman-help-chatbot";
 import { cn, getInitials } from "@/lib/utils";
 import { getTimezoneAbbr } from "@/lib/datetime";
 
@@ -243,6 +244,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* Floating Help Chatbot */}
+      <TemanHelpChatbot />
 
       {/* Mobile Bottom Navigation (sesuai PRD 5.3) */}
       <nav className="fixed bottom-0 inset-x-0 z-30 flex h-16 items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur px-2 lg:hidden">
