@@ -1,0 +1,116 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // Default deny untuk semua path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Profil pengguna: hanya pemilik yang bisa membaca; mutasi sensitif (plan, quota) lewat backend Admin SDK
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.plan == 'free';
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.plan == resource.data.plan;
+      allow delete: if false; // Hapus akun wajib melalui DELETE /api/v1/users/me agar cascade aman
+
+      // Pengaturan preferensi pengguna
+      match /settings/{settingId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId);
+      }
+
+      // Integrasi sensitif (Google OAuth encryptedCredentials, dll.)
+      // WAJIB diblokir dari client — hanya Firebase Admin SDK di backend yang boleh mengakses.
+      match /integrations/{integrationId} {
+        allow read, write: if false;
+      }
+
+      // Perangkat FCM push milik pengguna: pemilik hanya membaca; registrasi/hapus via backend API
+      match /devices/{deviceId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // Aktivitas: terisolasi penuh per userId
+    // Admin TIDAK boleh membaca isi aktivitas pribadi secara default.
+    match /activities/{activityId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Checklist persiapan: terisolasi per userId
+    match /checklists/{checklistId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Proyek: terisolasi per userId
+    match /projects/{projectId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Reminder: pemilik hanya boleh membaca; seluruh perubahan melalui Backend API agar idempotency & locking terjaga
+    match /reminders/{reminderId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Riwayat notifikasi: hanya bisa dibaca pemilik atau ditulis oleh backend
+    match /notification_logs/{logId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Riwayat push notification FCM: hanya bisa dibaca pemilik, ditulis oleh backend Admin SDK
+    match /push_notification_logs/{notificationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Monitoring kuota & rate limit: hanya server Admin SDK
+    match /usage_monthly/{docId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /rate_limits/{docId} {
+      allow read, write: if false;
+    }
+
+    // Konfigurasi sistem publik/admin: hanya server Admin SDK
+    match /system_config/{docId} {
+      allow read, write: if false;
+    }
+  }
+}
