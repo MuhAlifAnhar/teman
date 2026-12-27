@@ -27,37 +27,24 @@ export async function GET(req: Request) {
     const limitParam = Math.min(200, Math.max(1, Number(searchParams.get("limit") ?? 50)));
 
     const db = getAdminDb();
-    let query: FirebaseFirestore.Query = db
+    const snap = await db
       .collection(COLLECTIONS.ACTIVITIES)
-      .where("userId", "==", ctx.uid);
+      .where("userId", "==", ctx.uid)
+      .limit(500)
+      .get();
 
-    if (category && category !== "all") {
-      query = query.where("category", "==", category);
-    } else if (status && status !== "all") {
-      query = query.where("status", "==", status);
-    } else if (projectId && projectId !== "all") {
-      query = query.where("projectId", "==", projectId);
+    let items = snap.docs
+      .map((d) => ({ ...(d.data() as Activity), id: d.id }))
+      .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+
+    if (from) {
+      const fromMs = new Date(from).getTime();
+      items = items.filter((a) => new Date(a.startAt).getTime() >= fromMs);
     }
-
-    if (from) query = query.where("startAt", ">=", from);
-    if (to) query = query.where("startAt", "<=", to);
-
-    query = query.orderBy("startAt", "asc");
-
-    if (cursor) {
-      const cursorSnap = await db.collection(COLLECTIONS.ACTIVITIES).doc(cursor).get();
-      if (cursorSnap.exists && (cursorSnap.data() as Activity).userId === ctx.uid) {
-        query = query.startAfter(cursorSnap);
-      }
+    if (to) {
+      const toMs = new Date(to).getTime();
+      items = items.filter((a) => new Date(a.startAt).getTime() <= toMs);
     }
-
-    const fetchLimit = q || (status && status !== "all") || (priority && priority !== "all")
-      ? Math.min(250, limitParam * 3)
-      : limitParam + 1;
-
-    const snap = await query.limit(fetchLimit).get();
-    let items = snap.docs.map((d) => ({ ...(d.data() as Activity), id: d.id }));
-
     if (status && status !== "all") {
       items = items.filter((a) => a.status === status);
     }
@@ -78,6 +65,13 @@ export async function GET(req: Request) {
           (a.location ?? "").toLowerCase().includes(q) ||
           (a.preparationNotes ?? "").toLowerCase().includes(q)
       );
+    }
+
+    if (cursor) {
+      const idx = items.findIndex((a) => a.id === cursor);
+      if (idx >= 0) {
+        items = items.slice(idx + 1);
+      }
     }
 
     const hasMore = items.length > limitParam;

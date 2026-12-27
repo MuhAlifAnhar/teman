@@ -464,18 +464,21 @@ export async function syncGoogleCalendarTwoWay(params: {
   let conflicts = 0;
 
   // Ambil aktivitas lokal dalam rentang waktu
+  const timeMinMs = new Date(timeMin).getTime();
+  const timeMaxMs = new Date(timeMax).getTime();
   const localSnap = await db
     .collection(COLLECTIONS.ACTIVITIES)
     .where("userId", "==", uid)
-    .where("startAt", ">=", timeMin)
-    .where("startAt", "<=", timeMax)
     .get();
 
   const localByGoogleId = new Map<string, Activity>();
   const localActivities: Activity[] = [];
   for (const doc of localSnap.docs) {
     const act = { ...(doc.data() as Activity), id: doc.id };
-    localActivities.push(act);
+    const startMs = new Date(act.startAt).getTime();
+    if (startMs >= timeMinMs && startMs <= timeMaxMs) {
+      localActivities.push(act);
+    }
     if (act.googleEventId) {
       localByGoogleId.set(act.googleEventId, act);
     }

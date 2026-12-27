@@ -12,25 +12,21 @@ export async function GET(req: Request) {
     const cursor = searchParams.get("cursor");
 
     const db = getAdminDb();
-    let query: FirebaseFirestore.Query = db
+    const snap = await db
       .collection(COLLECTIONS.PUSH_NOTIFICATION_LOGS)
       .where("userId", "==", ctx.uid)
-      .orderBy("sentAt", "desc");
+      .limit(300)
+      .get();
+
+    let docs = snap.docs
+      .map((d) => ({ ...(d.data() as PushNotificationLog), id: d.id }))
+      .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime());
 
     if (cursor) {
-      const cSnap = await db
-        .collection(COLLECTIONS.PUSH_NOTIFICATION_LOGS)
-        .doc(cursor)
-        .get();
-      if (cSnap.exists && (cSnap.data() as PushNotificationLog).userId === ctx.uid) {
-        query = query.startAfter(cSnap);
-      }
+      const idx = docs.findIndex((l) => l.id === cursor);
+      if (idx >= 0) docs = docs.slice(idx + 1);
     }
 
-    const snap = await query.limit(limitParam + 1).get();
-    const docs = snap.docs.map(
-      (d) => ({ ...(d.data() as PushNotificationLog), id: d.id })
-    );
     const hasMore = docs.length > limitParam;
     const items = docs.slice(0, limitParam);
 

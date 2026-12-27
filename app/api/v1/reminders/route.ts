@@ -23,18 +23,22 @@ export async function GET(req: Request) {
     const limitParam = Math.min(200, Math.max(1, Number(searchParams.get("limit") ?? 100)));
 
     const db = getAdminDb();
-    let query: FirebaseFirestore.Query = db
+    const snap = await db
       .collection(COLLECTIONS.REMINDERS)
-      .where("userId", "==", ctx.uid);
+      .where("userId", "==", ctx.uid)
+      .limit(300)
+      .get();
+
+    let items = snap.docs
+      .map((d) => ({ ...(d.data() as Reminder), id: d.id }))
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
 
     if (activityId) {
-      query = query.where("activityId", "==", activityId);
+      items = items.filter((r) => r.activityId === activityId);
     } else if (status && status !== "all") {
-      query = query.where("status", "==", status);
+      items = items.filter((r) => r.status === status);
     }
-
-    const snap = await query.orderBy("scheduledAt", "asc").limit(limitParam).get();
-    const items = snap.docs.map((d) => ({ ...(d.data() as Reminder), id: d.id }));
+    items = items.slice(0, limitParam);
 
     return NextResponse.json({ items });
   } catch (err) {

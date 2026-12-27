@@ -43,10 +43,7 @@ export async function POST(req: Request) {
       db
         .collection(COLLECTIONS.ACTIVITIES)
         .where("userId", "==", ctx.uid)
-        .where("startAt", ">=", dayStart.toISOString())
-        .where("startAt", "<=", rangeEnd.toISOString())
-        .orderBy("startAt", "asc")
-        .limit(40)
+        .limit(200)
         .get(),
       db
         .collection(COLLECTIONS.CHECKLISTS)
@@ -63,9 +60,17 @@ export async function POST(req: Request) {
       checklistByAct.set(c.activityId, arr);
     }
 
+    const dayStartMs = dayStart.getTime();
+    const rangeEndMs = rangeEnd.getTime();
     const activities = actSnap.docs
       .map((d) => ({ ...(d.data() as Activity), id: d.id }))
-      .filter((a) => a.status !== "cancelled")
+      .filter((a) => {
+        if (a.status === "cancelled") return false;
+        const ms = new Date(a.startAt).getTime();
+        return ms >= dayStartMs && ms <= rangeEndMs;
+      })
+      .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
+      .slice(0, 40)
       .map((a) => {
         const cls = checklistByAct.get(a.id) ?? [];
         const incomplete = cls.filter((c) => !c.isCompleted);

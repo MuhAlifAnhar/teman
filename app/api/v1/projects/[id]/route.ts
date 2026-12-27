@@ -27,12 +27,11 @@ export async function GET(
       .collection(COLLECTIONS.ACTIVITIES)
       .where("userId", "==", ctx.uid)
       .where("projectId", "==", id)
-      .orderBy("startAt", "asc")
       .get();
 
-    const activities = actSnap.docs.map(
-      (d) => ({ ...(d.data() as Activity), id: d.id })
-    );
+    const activities = actSnap.docs
+      .map((d) => ({ ...(d.data() as Activity), id: d.id }))
+      .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
     return NextResponse.json({
       project: { ...(data as Project), id },

@@ -64,8 +64,7 @@ export async function GET(req: Request) {
       db
         .collection(COLLECTIONS.NOTIFICATION_LOGS)
         .where("status", "==", "failed")
-        .orderBy("sentAt", "desc")
-        .limit(15)
+        .limit(50)
         .get(),
     ]);
 
@@ -111,16 +110,19 @@ export async function GET(req: Request) {
       whatsappSentCurrentMonth,
       googleSyncCurrentMonth,
       systemEnvStatus: getSystemEnvStatus(),
-      recentDeliveryFailures: recentFailuresSnap.docs.map((d) => {
-        const l = d.data() as NotificationLog;
-        return {
-          id: d.id,
-          channel: l.channel,
-          errorMessage: l.errorMessage,
-          sentAt: l.sentAt,
-          userIdMasked: maskUid(l.userId),
-        };
-      }),
+      recentDeliveryFailures: recentFailuresSnap.docs
+        .map((d) => {
+          const l = d.data() as NotificationLog;
+          return {
+            id: d.id,
+            channel: l.channel,
+            errorMessage: l.errorMessage,
+            sentAt: l.sentAt,
+            userIdMasked: maskUid(l.userId),
+          };
+        })
+        .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime())
+        .slice(0, 15),
     };
 
     return NextResponse.json(stats);

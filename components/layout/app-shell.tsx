@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <>
         <FirebaseConfigNotice missingKeys={missingKeys} />
         <div className="hidden" aria-hidden="true">
-          {children}
+          <React.Suspense fallback={null}>{children}</React.Suspense>
         </div>
       </>
     );
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="hidden" aria-hidden="true">
-          {children}
+          <React.Suspense fallback={null}>{children}</React.Suspense>
         </div>
       </>
     );

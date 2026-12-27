@@ -28,13 +28,13 @@ export async function POST(req: Request) {
     const snap = await db
       .collection(COLLECTIONS.ACTIVITIES)
       .where("userId", "==", ctx.uid)
-      .orderBy("startAt", "asc")
-      .limit(50)
+      .limit(150)
       .get();
 
     const activeActivities = snap.docs
       .map((d) => ({ ...(d.data() as Activity), id: d.id }))
       .filter((a) => a.status !== "completed" && a.status !== "cancelled")
+      .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
       .slice(0, 25)
       .map((a) => {
         const startMs = new Date(a.startAt).getTime();

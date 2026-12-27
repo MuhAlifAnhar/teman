@@ -39,22 +39,20 @@ export async function GET(
         .collection(COLLECTIONS.CHECKLISTS)
         .where("userId", "==", ctx.uid)
         .where("activityId", "==", id)
-        .orderBy("createdAt", "asc")
         .get(),
       db
         .collection(COLLECTIONS.REMINDERS)
         .where("userId", "==", ctx.uid)
         .where("activityId", "==", id)
-        .orderBy("scheduledAt", "asc")
         .get(),
     ]);
 
-    const checklists = checklistsSnap.docs.map(
-      (d) => ({ ...(d.data() as ChecklistItem), id: d.id })
-    );
-    const reminders = remindersSnap.docs.map(
-      (d) => ({ ...(d.data() as Reminder), id: d.id })
-    );
+    const checklists = checklistsSnap.docs
+      .map((d) => ({ ...(d.data() as ChecklistItem), id: d.id }))
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const reminders = remindersSnap.docs
+      .map((d) => ({ ...(d.data() as Reminder), id: d.id }))
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
 
     return NextResponse.json({ activity, checklists, reminders });
   } catch (err) {

@@ -13,25 +13,24 @@ export async function GET(req: Request) {
     const cursor = searchParams.get("cursor");
 
     const db = getAdminDb();
-    let query: FirebaseFirestore.Query = db
+    const snap = await db
       .collection(COLLECTIONS.NOTIFICATION_LOGS)
-      .where("userId", "==", ctx.uid);
+      .where("userId", "==", ctx.uid)
+      .limit(300)
+      .get();
+
+    let docs = snap.docs
+      .map((d) => ({ ...(d.data() as NotificationLog), id: d.id }))
+      .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime());
 
     if (status && status !== "all") {
-      query = query.where("status", "==", status);
+      docs = docs.filter((l) => l.status === status);
     }
-
-    query = query.orderBy("sentAt", "desc");
-
     if (cursor) {
-      const cSnap = await db.collection(COLLECTIONS.NOTIFICATION_LOGS).doc(cursor).get();
-      if (cSnap.exists && (cSnap.data() as NotificationLog).userId === ctx.uid) {
-        query = query.startAfter(cSnap);
-      }
+      const idx = docs.findIndex((l) => l.id === cursor);
+      if (idx >= 0) docs = docs.slice(idx + 1);
     }
 
-    const snap = await query.limit(limitParam + 1).get();
-    const docs = snap.docs.map((d) => ({ ...(d.data() as NotificationLog), id: d.id }));
     const hasMore = docs.length > limitParam;
     const items = docs.slice(0, limitParam);
 

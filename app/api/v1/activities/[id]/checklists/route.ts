@@ -46,12 +46,11 @@ export async function GET(
       .collection(COLLECTIONS.CHECKLISTS)
       .where("userId", "==", ctx.uid)
       .where("activityId", "==", id)
-      .orderBy("createdAt", "asc")
       .get();
 
-    const items = snap.docs.map(
-      (d) => ({ ...(d.data() as ChecklistItem), id: d.id })
-    );
+    const items = snap.docs
+      .map((d) => ({ ...(d.data() as ChecklistItem), id: d.id }))
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     const completed = items.filter((i) => i.isCompleted).length;
 
     return NextResponse.json({
