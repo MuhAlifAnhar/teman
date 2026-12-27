@@ -71,6 +71,43 @@ export function getWhatsAppEnv() {
   };
 }
 
+export function getGeminiEnv() {
+  const apiKey = getEnv("GEMINI_API_KEY");
+  const primaryModel = getEnv("GEMINI_MODEL_ID") ?? "gemini-4-hydrogen";
+  const fallbackRaw =
+    getEnv("GEMINI_FALLBACK_MODELS") ??
+    "gemini-3.6-flash,gemini-flash-latest,gemini-2.5-flash-lite";
+  if (!apiKey) {
+    throw new ConfigMissingError("Gemini AI", ["GEMINI_API_KEY"]);
+  }
+  const modelIds = Array.from(
+    new Set(
+      [
+        primaryModel,
+        ...fallbackRaw
+          .split(",")
+          .map((m) => m.trim())
+          .filter(Boolean),
+      ]
+    )
+  );
+  return {
+    apiKey,
+    modelId: primaryModel,
+    modelIds,
+  };
+}
+
+export function getActiveAiProviderName(): "gemini" | "huggingface" {
+  const explicit = getEnv("AI_PROVIDER")?.toLowerCase();
+  if (explicit === "gemini" || explicit === "huggingface") {
+    return explicit;
+  }
+  // Otomatis pakai Gemini jika GEMINI_API_KEY sudah diisi
+  if (getEnv("GEMINI_API_KEY")) return "gemini";
+  return "huggingface";
+}
+
 export function getHuggingFaceEnv() {
   const apiToken = getEnv("HUGGINGFACE_API_TOKEN");
   const modelId = getEnv("HUGGINGFACE_MODEL_ID");
@@ -166,6 +203,7 @@ export function getSystemEnvStatus(): Record<string, boolean> {
         getEnv("FIREBASE_PRIVATE_KEY")
     ),
     whatsappApi: Boolean(getEnv("WHATSAPP_API_URL") && getEnv("WHATSAPP_API_KEY")),
+    geminiAi: Boolean(getEnv("GEMINI_API_KEY")),
     huggingFaceAi: Boolean(
       getEnv("HUGGINGFACE_API_TOKEN") && getEnv("HUGGINGFACE_MODEL_ID")
     ),
