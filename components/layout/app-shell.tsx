@@ -25,6 +25,7 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
 import { FirebaseConfigNotice } from "@/components/shared/config-notice";
 import { TemanHelpChatbot } from "@/components/chat/teman-help-chatbot";
+import { IntegrationReminderModal } from "@/components/shared/integration-reminder-modal";
 import { cn, getInitials } from "@/lib/utils";
 import { getTimezoneAbbr } from "@/lib/datetime";
 
@@ -244,6 +245,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* Non-blocking integration setup reminder popup */}
+      <IntegrationReminderModal />
 
       {/* Floating Help Chatbot */}
       <TemanHelpChatbot />
