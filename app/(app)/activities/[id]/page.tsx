@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ExternalLink,
   MapPin,
+  MessageCircle,
   Paperclip,
   Pencil,
   Plus,
@@ -64,6 +65,7 @@ export default function ActivityDetailPage() {
   const [generatingAi, setGeneratingAi] = React.useState(false);
   const [aiSuggestions, setAiSuggestions] = React.useState<GeneratedChecklistItem[]>([]);
   const [uploading, setUploading] = React.useState(false);
+  const [testingWa, setTestingWa] = React.useState(false);
 
   const tz =
     activity?.timezone ||
@@ -211,6 +213,31 @@ export default function ActivityDetailPage() {
       loadDetail();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal menghitung ulang.");
+    }
+  };
+
+  const handleTestWhatsAppReminder = async () => {
+    if (!activity) return;
+    setTestingWa(true);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        recipientMasked: string;
+      }>(`/api/v1/activities/${activity.id}/test-whatsapp-reminder`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      toast.success(
+        `Uji pengingat WhatsApp terkirim ke ${res.recipientMasked}! Cek HP atau /notifications.`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengirim uji pengingat WhatsApp."
+      );
+    } finally {
+      setTestingWa(false);
     }
   };
 
@@ -562,19 +589,31 @@ export default function ActivityDetailPage() {
 
         {/* Reminders Section */}
         <Card className="lg:col-span-5">
-          <CardHeader className="flex-row items-start justify-between space-y-0 gap-2">
-            <div>
-              <CardTitle className="inline-flex items-center gap-1.5">
-                <Bell className="h-4 w-4 text-indigo-600" />
-                Jadwal Pengingat
-              </CardTitle>
-              <CardDescription>
-                {reminders.filter((r) => r.status === "pending").length} menunggu kirim
-              </CardDescription>
+          <CardHeader className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <CardTitle className="inline-flex items-center gap-1.5">
+                  <Bell className="h-4 w-4 text-indigo-600" />
+                  Jadwal Pengingat
+                </CardTitle>
+                <CardDescription>
+                  {reminders.filter((r) => r.status === "pending").length} menunggu kirim
+                </CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={handleRecomputeReminders}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                Hitung Ulang
+              </Button>
             </div>
-            <Button variant="outline" size="sm" onClick={handleRecomputeReminders}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              Hitung Ulang
+            <Button
+              variant="outline"
+              size="sm"
+              loading={testingWa}
+              onClick={handleTestWhatsAppReminder}
+              className="w-full border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100/70 hover:text-emerald-900"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+              Uji Kirim Pengingat ke WhatsApp
             </Button>
           </CardHeader>
           <CardContent>
