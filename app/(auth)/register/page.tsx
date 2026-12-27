@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DEFAULT_TIMEZONE, TIMEZONE_OPTIONS } from "@/lib/constants";
+import { detectBrowserTimezone } from "@/lib/location";
 import { getFirebaseClientAuth } from "@/lib/firebase/client";
 import { apiFetch } from "@/lib/api/client";
 
@@ -32,6 +33,10 @@ export default function RegisterPage() {
   const [phone, setPhone] = React.useState("");
   const [timezone, setTimezone] = React.useState<string>(DEFAULT_TIMEZONE);
   const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    setTimezone(detectBrowserTimezone());
+  }, []);
 
   if (!configured) {
     return <FirebaseConfigNotice missingKeys={missingKeys} />;

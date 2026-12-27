@@ -78,6 +78,10 @@ export const updateProfileSchema = z.object({
     .max(64)
     .transform((tz) => safeTimeZone(tz))
     .optional(),
+  locationLabel: z.string().trim().max(240).nullable().optional(),
+  locationLat: z.number().min(-90).max(90).nullable().optional(),
+  locationLng: z.number().min(-180).max(180).nullable().optional(),
+  locationSource: z.enum(["gps", "manual"]).nullable().optional(),
   preferences: z
     .object({
       timezone: z
@@ -346,6 +350,11 @@ export const testPushSchema = z.object({
   title: z.string().trim().max(120).optional(),
   body: z.string().trim().max(300).optional(),
   url: z.string().trim().max(300).optional(),
+});
+
+export const reverseLocationSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
 });
 
 export const aiHelpChatSchema = z.object({

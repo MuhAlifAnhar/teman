@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { FirebaseConfigNotice } from "@/components/shared/config-notice";
 import { TemanHelpChatbot } from "@/components/chat/teman-help-chatbot";
 import { IntegrationReminderModal } from "@/components/shared/integration-reminder-modal";
+import { LocationPermissionPrompt } from "@/components/shared/location-permission-prompt";
 import { cn, getInitials } from "@/lib/utils";
 import { getTimezoneAbbr } from "@/lib/datetime";
 
@@ -175,6 +176,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {profile?.plan === "premium" ? "Paket Premium" : "Paket Gratis"} ·{" "}
                 {getTimezoneAbbr(timezone)}
               </p>
+              {profile?.locationLabel && (
+                <p className="truncate text-[10px] text-indigo-600 font-medium mt-0.5">
+                  {profile.locationLabel}
+                </p>
+              )}
             </div>
           </Link>
           <Button
@@ -240,6 +246,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
+
+        <LocationPermissionPrompt />
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-7 pb-24 lg:pb-10">
           {children}

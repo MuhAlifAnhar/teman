@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, LocateFixed, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,6 +27,7 @@ import {
   TIMEZONE_OPTIONS,
 } from "@/lib/constants";
 import { localInputToUtcIso, utcIsoToLocalInput } from "@/lib/datetime";
+import { formatCoordsLabel, requestBrowserCoordinates } from "@/lib/location";
 import { getGoogleMapsUrl } from "@/lib/utils";
 import type {
   Activity,
@@ -89,6 +90,7 @@ export function ActivityFormDialog({
   const [checklistInput, setChecklistInput] = React.useState("");
   const [syncToGoogle, setSyncToGoogle] = React.useState(false);
   const [createGoogleMeet, setCreateGoogleMeet] = React.useState(false);
+  const [locating, setLocating] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
   React.useEffect(() => {
@@ -154,6 +156,34 @@ export function ActivityFormDialog({
     if (!val) return;
     setChecklistItems((prev) => [...prev, val]);
     setChecklistInput("");
+  };
+
+  const handleUseCurrentLocation = async () => {
+    setLocating(true);
+    try {
+      const coords = await requestBrowserCoordinates();
+      let label = formatCoordsLabel(coords.lat, coords.lng);
+      try {
+        const rev = await apiFetch<{ label: string; timezone: string }>(
+          "/api/v1/location/reverse",
+          {
+            method: "POST",
+            body: JSON.stringify({ lat: coords.lat, lng: coords.lng }),
+          }
+        );
+        if (rev.label) label = rev.label;
+      } catch {
+        // Fallback ke koordinat
+      }
+      setLocation(label);
+      toast.success("Lokasi saat ini berhasil diisi. Anda tetap bisa mengubahnya.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mendapatkan lokasi perangkat."
+      );
+    } finally {
+      setLocating(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -380,19 +410,30 @@ export function ActivityFormDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="act-loc">Lokasi</Label>
-                {location.trim() && (
-                  <a
-                    href={getGoogleMapsUrl(location)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleUseCurrentLocation}
+                    disabled={locating}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:text-emerald-800 hover:underline disabled:opacity-50 cursor-pointer"
                   >
-                    Buka di Google Maps
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
+                    <LocateFixed className="h-3 w-3" />
+                    {locating ? "Mendeteksi…" : "Lokasi Saat Ini"}
+                  </button>
+                  {location.trim() && (
+                    <a
+                      href={getGoogleMapsUrl(location)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                    >
+                      Google Maps
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
               </div>
               <Input
                 id="act-loc"

@@ -147,6 +147,11 @@ export interface UserProfile {
   phoneNumber: string | null;
   photoURL: string | null;
   timezone: string;
+  locationLabel?: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  locationSource?: "gps" | "manual" | null;
+  locationUpdatedAt?: string | null;
   plan: UserPlan;
   emailVerified?: boolean;
   isAdmin?: boolean;

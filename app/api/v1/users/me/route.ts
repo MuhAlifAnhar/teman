@@ -45,6 +45,18 @@ export async function PATCH(req: Request) {
     if (input.name !== undefined) userUpdate.name = input.name;
     if (input.photoURL !== undefined) userUpdate.photoURL = input.photoURL;
     if (input.timezone !== undefined) userUpdate.timezone = input.timezone;
+    if (input.locationLabel !== undefined) userUpdate.locationLabel = input.locationLabel;
+    if (input.locationLat !== undefined) userUpdate.locationLat = input.locationLat;
+    if (input.locationLng !== undefined) userUpdate.locationLng = input.locationLng;
+    if (input.locationSource !== undefined) userUpdate.locationSource = input.locationSource;
+    if (
+      input.locationLabel !== undefined ||
+      input.locationLat !== undefined ||
+      input.locationLng !== undefined ||
+      input.locationSource !== undefined
+    ) {
+      userUpdate.locationUpdatedAt = now;
+    }
     if (input.phoneNumber !== undefined) {
       const normalized = input.phoneNumber
         ? normalizePhoneNumber(input.phoneNumber)
