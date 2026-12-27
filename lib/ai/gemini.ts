@@ -40,12 +40,12 @@ interface GeminiGenerateContentResponse {
   };
 }
 
-async function callGeminiJson(
+async function callGeminiSingleModel(
+  apiKey: string,
+  modelId: string,
   systemPrompt: string,
-  userPrompt: string,
-  attempt = 1
+  userPrompt: string
 ): Promise<string> {
-  const { apiKey, modelId } = getGeminiEnv();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
 
   const controller = new AbortController();
@@ -77,12 +77,6 @@ async function callGeminiJson(
       signal: controller.signal,
     });
 
-    if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 2) {
-      clearTimeout(timer);
-      await new Promise((r) => setTimeout(r, 1200));
-      return callGeminiJson(systemPrompt, userPrompt, attempt + 1);
-    }
-
     const text = await res.text();
     let json: GeminiGenerateContentResponse = {};
     try {
@@ -93,26 +87,28 @@ async function callGeminiJson(
 
     if (!res.ok) {
       const detail = json.error?.message || text.slice(0, 220);
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
-        if (/API key/i.test(detail) || res.status === 401 || res.status === 403) {
-          throw new AppError(
-            "GEMINI_API_KEY tidak valid atau tidak memiliki izin untuk Gemini API.",
-            502,
-            "AI_AUTH_ERROR"
-          );
-        }
+      if (
+        res.status === 401 ||
+        res.status === 403 ||
+        (res.status === 400 && /API key/i.test(detail))
+      ) {
+        throw new AppError(
+          "GEMINI_API_KEY tidak valid atau tidak memiliki izin untuk Gemini API.",
+          502,
+          "AI_AUTH_ERROR"
+        );
       }
       if (res.status === 429) {
         throw new AppError(
-          "Batas kuota Gemini API tercapai. Silakan tunggu sebentar lalu coba lagi.",
+          `Batas kuota model ${modelId} tercapai.`,
           429,
           "AI_RATE_LIMITED"
         );
       }
       throw new AppError(
-        `Layanan Gemini AI gagal merespons (${res.status}): ${detail}`,
-        502,
-        "AI_PROVIDER_ERROR"
+        `Model ${modelId} gagal (${res.status}): ${detail}`,
+        res.status === 404 ? 404 : 502,
+        res.status === 404 ? "AI_MODEL_NOT_FOUND" : "AI_PROVIDER_ERROR"
       );
     }
 
@@ -123,7 +119,7 @@ async function callGeminiJson(
 
     if (!content) {
       throw new AppError(
-        "Respons dari Gemini AI kosong atau tidak sesuai format.",
+        `Respons dari model ${modelId} kosong.`,
         502,
         "AI_EMPTY_RESPONSE"
       );
@@ -133,19 +129,55 @@ async function callGeminiJson(
     if (err instanceof AppError) throw err;
     if (err instanceof Error && err.name === "AbortError") {
       throw new AppError(
-        "Permintaan Gemini AI melewati batas waktu (timeout). Aktivitas Anda tetap aman.",
+        `Permintaan ke model ${modelId} melewati batas waktu (timeout).`,
         504,
         "AI_TIMEOUT"
       );
     }
     throw new AppError(
-      "Layanan Gemini AI sedang tidak tersedia. Anda tetap dapat mengelola aktivitas secara manual.",
+      `Model ${modelId} tidak tersedia.`,
       502,
       "AI_UNAVAILABLE"
     );
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function callGeminiJson(
+  systemPrompt: string,
+  userPrompt: string
+): Promise<string> {
+  const { apiKey, modelIds } = getGeminiEnv();
+  let lastError: AppError | null = null;
+
+  for (const modelId of modelIds) {
+    try {
+      return await callGeminiSingleModel(apiKey, modelId, systemPrompt, userPrompt);
+    } catch (err) {
+      const appErr =
+        err instanceof AppError
+          ? err
+          : new AppError("Layanan Gemini AI sedang tidak tersedia.", 502, "AI_UNAVAILABLE");
+
+      // Jangan fallback jika API key sendiri tidak valid
+      if (appErr.code === "AI_AUTH_ERROR") {
+        throw appErr;
+      }
+
+      lastError = appErr;
+      console.warn(`[TEMAN AI] Fallback dari ${modelId}: ${appErr.message}`);
+    }
+  }
+
+  throw (
+    lastError ??
+    new AppError(
+      "Seluruh model Gemini sedang tidak tersedia. Coba lagi beberapa saat lagi.",
+      502,
+      "AI_UNAVAILABLE"
+    )
+  );
 }
 
 export class GeminiAiProvider implements AiProvider {
