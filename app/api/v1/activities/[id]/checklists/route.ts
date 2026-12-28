@@ -5,6 +5,7 @@ import {
   handleApiError,
   requireAuth,
 } from "@/lib/auth/server";
+import { autoCompleteSingleActivityIfPast } from "@/lib/activities/auto-complete";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { createChecklistSchema } from "@/lib/validation";
 import type { ChecklistItem } from "@/lib/types";
@@ -39,7 +40,13 @@ export async function GET(
   try {
     const ctx = await requireAuth(req);
     const { id } = await params;
-    await assertOwnership(COLLECTIONS.ACTIVITIES, id, ctx.uid, "Aktivitas");
+    const { data } = await assertOwnership(
+      COLLECTIONS.ACTIVITIES,
+      id,
+      ctx.uid,
+      "Aktivitas"
+    );
+    const activity = { ...(data as import("@/lib/types").Activity), id };
 
     const db = getAdminDb();
     const snap = await db
@@ -48,9 +55,12 @@ export async function GET(
       .where("activityId", "==", id)
       .get();
 
-    const items = snap.docs
+    const rawItems = snap.docs
       .map((d) => ({ ...(d.data() as ChecklistItem), id: d.id }))
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+    const resolved = await autoCompleteSingleActivityIfPast(activity, rawItems);
+    const items = resolved.checklists ?? rawItems;
     const completed = items.filter((i) => i.isCompleted).length;
 
     return NextResponse.json({

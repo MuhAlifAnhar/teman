@@ -7,6 +7,7 @@ import {
   requireAuth,
 } from "@/lib/auth/server";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { autoCompleteSingleActivityIfPast } from "@/lib/activities/auto-complete";
 import {
   deleteActivityFromGoogleCalendar,
   exportActivityToGoogleCalendar,
@@ -47,14 +48,24 @@ export async function GET(
         .get(),
     ]);
 
-    const checklists = checklistsSnap.docs
+    const rawChecklists = checklistsSnap.docs
       .map((d) => ({ ...(d.data() as ChecklistItem), id: d.id }))
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    const reminders = remindersSnap.docs
+    const rawReminders = remindersSnap.docs
       .map((d) => ({ ...(d.data() as Reminder), id: d.id }))
       .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
 
-    return NextResponse.json({ activity, checklists, reminders });
+    const resolved = await autoCompleteSingleActivityIfPast(
+      activity,
+      rawChecklists,
+      rawReminders
+    );
+
+    return NextResponse.json({
+      activity: resolved.activity,
+      checklists: resolved.checklists ?? rawChecklists,
+      reminders: resolved.reminders ?? rawReminders,
+    });
   } catch (err) {
     return handleApiError(err);
   }
@@ -97,7 +108,10 @@ export async function PATCH(
     if (input.location !== undefined) updates.location = input.location;
     if (input.meetingUrl !== undefined) updates.meetingUrl = input.meetingUrl;
     if (input.priority !== undefined) updates.priority = input.priority;
-    if (input.status !== undefined) updates.status = input.status;
+    if (input.status !== undefined) {
+      updates.status = input.status;
+      updates.autoCompleted = false;
+    }
     if (input.recurrence !== undefined) updates.recurrence = input.recurrence;
     if (input.preparationNotes !== undefined)
       updates.preparationNotes = input.preparationNotes;

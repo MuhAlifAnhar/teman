@@ -10,6 +10,7 @@ import {
   getStartAndEndOfLocalDayUtc,
 } from "@/lib/datetime";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { autoCompletePastForUser } from "@/lib/activities/auto-complete";
 import { getUserMonthlyUsage } from "@/lib/usage";
 import type { Activity, ChecklistItem, Project } from "@/lib/types";
 
@@ -50,8 +51,16 @@ export async function GET(req: Request) {
     const projects = projectsSnap.docs
       .map((d) => ({ ...(d.data() as Project), id: d.id }))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    const incompleteChecklists = pendingChecklistsSnap.docs.map(
+    const rawIncompleteChecklists = pendingChecklistsSnap.docs.map(
       (d) => ({ ...(d.data() as ChecklistItem), id: d.id })
+    );
+
+    const autoRes = await autoCompletePastForUser(ctx.uid, {
+      activities,
+      nowMs,
+    });
+    const incompleteChecklists = rawIncompleteChecklists.filter(
+      (c) => !autoRes.completedChecklistIds.has(c.id)
     );
 
     const todayKey = formatLocalDateKey(now, tz);

@@ -6,6 +6,7 @@ import {
   requireAuth,
 } from "@/lib/auth/server";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { autoCompletePastForUser } from "@/lib/activities/auto-complete";
 import { exportActivityToGoogleCalendar } from "@/lib/integrations/google-calendar";
 import { recomputeRemindersForActivity } from "@/lib/reminders/engine";
 import { checkAndIncrementUsage } from "@/lib/usage";
@@ -36,6 +37,8 @@ export async function GET(req: Request) {
     let items = snap.docs
       .map((d) => ({ ...(d.data() as Activity), id: d.id }))
       .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+
+    await autoCompletePastForUser(ctx.uid, { activities: items });
 
     if (from) {
       const fromMs = new Date(from).getTime();

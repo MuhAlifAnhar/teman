@@ -131,7 +131,9 @@ export default function ActivityDetailPage() {
   const handleToggleChecklist = async (item: ChecklistItem) => {
     const next = !item.isCompleted;
     setChecklists((prev) =>
-      prev.map((c) => (c.id === item.id ? { ...c, isCompleted: next } : c))
+      prev.map((c) =>
+        c.id === item.id ? { ...c, isCompleted: next, autoCompleted: false } : c
+      )
     );
     try {
       await apiFetch(`/api/v1/checklists/${item.id}`, {
@@ -140,7 +142,11 @@ export default function ActivityDetailPage() {
       });
     } catch {
       setChecklists((prev) =>
-        prev.map((c) => (c.id === item.id ? { ...c, isCompleted: !next } : c))
+        prev.map((c) =>
+          c.id === item.id
+            ? { ...c, isCompleted: !next, autoCompleted: item.autoCompleted }
+            : c
+        )
       );
       toast.error("Gagal memperbarui checklist.");
     }
@@ -377,6 +383,9 @@ export default function ActivityDetailPage() {
               }
             >
               {STATUS_META[activity.status].label}
+              {activity.autoCompleted && activity.status === "completed"
+                ? " (Otomatis)"
+                : ""}
             </Badge>
             <Badge variant={activity.priority === "urgent" ? "danger" : "outline"}>
               Prioritas: {PRIORITY_META[activity.priority].label}
@@ -524,6 +533,11 @@ export default function ActivityDetailPage() {
                       >
                         {item.title}
                       </p>
+                      {item.autoCompleted && item.isCompleted && (
+                        <Badge variant="success" className="mt-1 text-[10px]">
+                          Otomatis selesai (lewat)
+                        </Badge>
+                      )}
                       {item.description && (
                         <p className="text-xs text-slate-500 mt-0.5">
                           {item.description}

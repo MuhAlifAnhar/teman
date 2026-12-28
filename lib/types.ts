@@ -203,6 +203,7 @@ export interface Activity {
   syncStatus: SyncStatus;
   lastSyncedAt?: string | null;
   lastModifiedSource: "teman" | "google";
+  autoCompleted?: boolean;
   // Checklist summary (computed/cached)
   checklistTotal?: number;
   checklistCompleted?: number;
@@ -217,6 +218,7 @@ export interface ChecklistItem {
   title: string;
   description: string;
   isCompleted: boolean;
+  autoCompleted?: boolean;
   deadline: string | null; // ISO UTC
   remindAt: string | null; // ISO UTC
   createdAt: string;

@@ -54,7 +54,9 @@ export default function ChecklistsPage() {
   const handleToggle = async (item: EnrichedChecklist) => {
     const next = !item.isCompleted;
     setItems((prev) =>
-      prev.map((i) => (i.id === item.id ? { ...i, isCompleted: next } : i))
+      prev.map((i) =>
+        i.id === item.id ? { ...i, isCompleted: next, autoCompleted: false } : i
+      )
     );
     try {
       await apiFetch(`/api/v1/checklists/${item.id}`, {
@@ -63,7 +65,11 @@ export default function ChecklistsPage() {
       });
     } catch {
       setItems((prev) =>
-        prev.map((i) => (i.id === item.id ? { ...i, isCompleted: !next } : i))
+        prev.map((i) =>
+          i.id === item.id
+            ? { ...i, isCompleted: !next, autoCompleted: item.autoCompleted }
+            : i
+        )
       );
       toast.error("Gagal memperbarui checklist.");
     }
@@ -179,6 +185,11 @@ export default function ChecklistsPage() {
                       <Badge variant="outline" className="text-[10px]">
                         {cat.label}
                       </Badge>
+                      {item.autoCompleted && item.isCompleted && (
+                        <Badge variant="success" className="text-[10px]">
+                          Otomatis selesai (lewat)
+                        </Badge>
+                      )}
                       {(item.deadline || item.activityStartAt) && (
                         <span>
                           Target:{" "}

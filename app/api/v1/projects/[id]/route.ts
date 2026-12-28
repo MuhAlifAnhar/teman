@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { autoCompletePastForUser } from "@/lib/activities/auto-complete";
 import { COLLECTIONS } from "@/lib/constants";
 import {
   assertOwnership,
@@ -32,6 +33,8 @@ export async function GET(
     const activities = actSnap.docs
       .map((d) => ({ ...(d.data() as Activity), id: d.id }))
       .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+
+    await autoCompletePastForUser(ctx.uid, { activities });
 
     return NextResponse.json({
       project: { ...(data as Project), id },

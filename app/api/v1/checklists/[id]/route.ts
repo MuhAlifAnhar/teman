@@ -54,7 +54,10 @@ export async function PATCH(
     };
     if (input.title !== undefined) updates.title = input.title;
     if (input.description !== undefined) updates.description = input.description;
-    if (input.isCompleted !== undefined) updates.isCompleted = input.isCompleted;
+    if (input.isCompleted !== undefined) {
+      updates.isCompleted = input.isCompleted;
+      updates.autoCompleted = false;
+    }
     if (input.deadline !== undefined)
       updates.deadline = input.deadline ? new Date(input.deadline).toISOString() : null;
     if (input.remindAt !== undefined)

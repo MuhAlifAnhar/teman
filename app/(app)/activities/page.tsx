@@ -289,6 +289,9 @@ export default function ActivitiesPage() {
                         }
                       >
                         {STATUS_META[act.status].label}
+                        {act.autoCompleted && act.status === "completed"
+                          ? " (Otomatis)"
+                          : ""}
                       </Badge>
                     </div>
 

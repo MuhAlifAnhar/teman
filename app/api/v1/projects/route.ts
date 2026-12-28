@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { autoCompletePastForUser } from "@/lib/activities/auto-complete";
 import { COLLECTIONS } from "@/lib/constants";
 import { handleApiError, requireAuth } from "@/lib/auth/server";
 import { getAdminDb } from "@/lib/firebase/admin";
@@ -23,9 +24,13 @@ export async function GET(req: Request) {
         .get(),
     ]);
 
+    const allActivities = actSnap.docs.map(
+      (d) => ({ ...(d.data() as Activity), id: d.id })
+    );
+    await autoCompletePastForUser(ctx.uid, { activities: allActivities });
+
     const countsByProject = new Map<string, { total: number; completed: number }>();
-    for (const d of actSnap.docs) {
-      const a = d.data() as Activity;
+    for (const a of allActivities) {
       if (!a.projectId) continue;
       const prev = countsByProject.get(a.projectId) ?? { total: 0, completed: 0 };
       prev.total += 1;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { autoCompletePastForUser } from "@/lib/activities/auto-complete";
 import { COLLECTIONS } from "@/lib/constants";
 import { handleApiError, requireAuth } from "@/lib/auth/server";
 import { getAdminDb } from "@/lib/firebase/admin";
@@ -11,39 +12,54 @@ export async function GET(req: Request) {
     const status = searchParams.get("status"); // all | pending | completed
     const db = getAdminDb();
 
-    let query: FirebaseFirestore.Query = db
-      .collection(COLLECTIONS.CHECKLISTS)
-      .where("userId", "==", ctx.uid);
-
-    if (status === "pending") {
-      query = query.where("isCompleted", "==", false);
-    } else if (status === "completed") {
-      query = query.where("isCompleted", "==", true);
-    }
-
+    // Ambil semua checklist & aktivitas user agar auto-complete dijalankan sebelum filter status
     const [clSnap, actSnap] = await Promise.all([
-      query.limit(250).get(),
+      db
+        .collection(COLLECTIONS.CHECKLISTS)
+        .where("userId", "==", ctx.uid)
+        .limit(500)
+        .get(),
       db
         .collection(COLLECTIONS.ACTIVITIES)
         .where("userId", "==", ctx.uid)
-        .limit(250)
+        .limit(500)
         .get(),
     ]);
 
+    const allChecklists = clSnap.docs.map(
+      (d) => ({ ...(d.data() as ChecklistItem), id: d.id })
+    );
+    const allActivities = actSnap.docs.map(
+      (d) => ({ ...(d.data() as Activity), id: d.id })
+    );
+
+    await autoCompletePastForUser(ctx.uid, {
+      activities: allActivities,
+      checklists: allChecklists,
+    });
+
     const activityMap = new Map<string, Activity>();
-    for (const d of actSnap.docs) {
-      activityMap.set(d.id, { ...(d.data() as Activity), id: d.id });
+    for (const act of allActivities) {
+      activityMap.set(act.id, act);
     }
 
-    const items = clSnap.docs
-      .map((d) => {
-        const item = { ...(d.data() as ChecklistItem), id: d.id };
+    let filtered = allChecklists;
+    if (status === "pending") {
+      filtered = allChecklists.filter((c) => !c.isCompleted);
+    } else if (status === "completed") {
+      filtered = allChecklists.filter((c) => c.isCompleted);
+    }
+
+    const items = filtered
+      .map((item) => {
         const act = activityMap.get(item.activityId);
         return {
           ...item,
           activityTitle: act?.title ?? "Aktivitas",
           activityCategory: act?.category ?? "other",
           activityStartAt: act?.startAt ?? null,
+          activityEndAt: act?.endAt ?? null,
+          activityStatus: act?.status ?? "planned",
         };
       })
       .sort((a, b) => {

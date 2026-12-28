@@ -1,3 +1,4 @@
+import { autoCompleteAllPastActivities } from "../activities/auto-complete";
 import { COLLECTIONS, DEFAULT_REMINDER_OFFSETS, PLAN_QUOTAS } from "../constants";
 import { sha256Hex } from "../crypto";
 import { applyQuietHours, formatOffsetLabel } from "../datetime";
@@ -608,5 +609,24 @@ export async function processDueReminders(options?: {
     }
   }
 
-  return { workerId, scanned, claimed, sent, failed, skipped, processedAt: nowIso };
+  // Jalankan auto-complete aktivitas lewat sekali per jam agar hemat read Firestore Spark
+  let autoCompleted = { updatedActivities: 0, updatedChecklists: 0 };
+  if (new Date().getUTCMinutes() < 5) {
+    try {
+      autoCompleted = await autoCompleteAllPastActivities();
+    } catch (err) {
+      console.error("[TEMAN Scheduler] Auto-complete error:", err);
+    }
+  }
+
+  return {
+    workerId,
+    scanned,
+    claimed,
+    sent,
+    failed,
+    skipped,
+    autoCompleted,
+    processedAt: nowIso,
+  };
 }
