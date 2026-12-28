@@ -11,16 +11,19 @@ export function safeTimeZone(tz?: string | null): string {
   }
 }
 
-export function getTimezoneAbbr(tz: string, date = new Date()): string {
+export function getTimezoneAbbr(tz: string, date?: Date): string {
   const safeTz = safeTimeZone(tz);
   if (safeTz === "Asia/Makassar") return "WITA";
   if (safeTz === "Asia/Jakarta") return "WIB";
   if (safeTz === "Asia/Jayapura") return "WIT";
+  if (safeTz === "Asia/Singapore") return "SGT";
+  if (safeTz === "Asia/Kuala_Lumpur") return "MYT";
+  if (safeTz === "UTC") return "UTC";
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
       timeZone: safeTz,
       timeZoneName: "short",
-    }).formatToParts(date);
+    }).formatToParts(date ?? new Date());
     return parts.find((p) => p.type === "timeZoneName")?.value ?? safeTz;
   } catch {
     return safeTz;

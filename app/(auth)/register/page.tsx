@@ -17,9 +17,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
-import { DEFAULT_TIMEZONE, TIMEZONE_OPTIONS } from "@/lib/constants";
-import { detectBrowserTimezone } from "@/lib/location";
+import { AutoTimezoneField } from "@/components/shared/auto-timezone-field";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import {
+  detectBrowserTimezone,
+  detectTimezoneFromLiveLocation,
+  formatCoordsLabel,
+} from "@/lib/location";
 import { getFirebaseClientAuth } from "@/lib/firebase/client";
 import { apiFetch } from "@/lib/api/client";
 
@@ -32,11 +36,30 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [phone, setPhone] = React.useState("");
   const [timezone, setTimezone] = React.useState<string>(DEFAULT_TIMEZONE);
+  const [tzSource, setTzSource] = React.useState<"gps" | "device">("device");
+  const [detectingTz, setDetectingTz] = React.useState(true);
+  const [detectedCoords, setDetectedCoords] = React.useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
-  React.useEffect(() => {
+  // Zona waktu otomatis dari live location (GPS), fallback ke zona waktu perangkat
+  const runTimezoneDetection = React.useCallback(async () => {
+    setDetectingTz(true);
     setTimezone(detectBrowserTimezone());
+    const result = await detectTimezoneFromLiveLocation();
+    setTimezone(result.timezone);
+    setTzSource(result.source);
+    setDetectedCoords(
+      result.coords ? { lat: result.coords.lat, lng: result.coords.lng } : null
+    );
+    setDetectingTz(false);
   }, []);
+
+  React.useEffect(() => {
+    runTimezoneDetection();
+  }, [runTimezoneDetection]);
 
   if (!configured) {
     return <FirebaseConfigNotice missingKeys={missingKeys} />;
@@ -58,13 +81,39 @@ export default function RegisterPage() {
       await updateProfile(cred.user, { displayName: name.trim() });
       await sendEmailVerification(cred.user).catch(() => {});
 
-      // Simpan profil awal + timezone di Firestore melalui Backend API
+      // Simpan profil awal + zona waktu & lokasi otomatis (live location)
+      let finalTimezone = timezone;
+      const locationPayload: Record<string, unknown> = {};
+      if (detectedCoords) {
+        let label = formatCoordsLabel(detectedCoords.lat, detectedCoords.lng);
+        try {
+          const rev = await apiFetch<{ label: string; timezone: string }>(
+            "/api/v1/location/reverse",
+            {
+              method: "POST",
+              body: JSON.stringify(detectedCoords),
+            }
+          );
+          if (rev.label) label = rev.label;
+          if (rev.timezone) finalTimezone = rev.timezone;
+        } catch {
+          // Tetap gunakan hasil deteksi koordinat
+        }
+        Object.assign(locationPayload, {
+          locationLabel: label,
+          locationLat: detectedCoords.lat,
+          locationLng: detectedCoords.lng,
+          locationSource: "gps",
+        });
+      }
+
       await apiFetch("/api/v1/users/me", {
         method: "PATCH",
         body: JSON.stringify({
           name: name.trim(),
-          timezone,
+          timezone: finalTimezone,
           phoneNumber: phone.trim() || null,
+          ...locationPayload,
         }),
       }).catch(() => {});
 
@@ -166,18 +215,13 @@ export default function RegisterPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="timezone">Zona Waktu</Label>
-                <NativeSelect
-                  id="timezone"
-                  value={timezone}
-                  onChange={(e) => setTimezone(e.target.value)}
-                >
-                  {TIMEZONE_OPTIONS.map((tz) => (
-                    <option key={tz.value} value={tz.value}>
-                      {tz.label}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Label>Zona Waktu</Label>
+                <AutoTimezoneField
+                  timezone={timezone}
+                  source={tzSource}
+                  detecting={detectingTz}
+                  onRedetect={runTimezoneDetection}
+                />
               </div>
               <Button type="submit" className="w-full mt-2" loading={submitting}>
                 Buat Akun

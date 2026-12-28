@@ -19,12 +19,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/ui/empty-state";
+import { AutoTimezoneField } from "@/components/shared/auto-timezone-field";
 import { apiFetch } from "@/lib/api/client";
-import { DEFAULT_TIMEZONE, TIMEZONE_OPTIONS } from "@/lib/constants";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { formatIndonesianDateTime } from "@/lib/datetime";
-import { formatCoordsLabel, requestBrowserCoordinates } from "@/lib/location";
+import {
+  detectBrowserTimezone,
+  formatCoordsLabel,
+  inferIndonesianTimezone,
+  requestBrowserCoordinates,
+} from "@/lib/location";
 import { getGoogleMapsUrl } from "@/lib/utils";
 
 export default function ProfileSettingsPage() {
@@ -61,7 +66,8 @@ export default function ProfileSettingsPage() {
     try {
       const coords = await requestBrowserCoordinates();
       let label = formatCoordsLabel(coords.lat, coords.lng);
-      let detectedTz = timezone;
+      let detectedTz =
+        inferIndonesianTimezone(coords.lat, coords.lng) ?? detectBrowserTimezone();
 
       try {
         const rev = await apiFetch<{
@@ -98,8 +104,20 @@ export default function ProfileSettingsPage() {
         `Lokasi diperbarui dari GPS: ${label}. Anda tetap bisa mengubah teks lokasi atau zona waktu secara manual.`
       );
     } catch (err) {
+      // Fallback otomatis: gunakan zona waktu perangkat
+      const deviceTz = detectBrowserTimezone();
+      setTimezone(deviceTz);
+      try {
+        await apiFetch("/api/v1/users/me", {
+          method: "PATCH",
+          body: JSON.stringify({ timezone: deviceTz }),
+        });
+        await refreshProfile();
+      } catch {
+        // abaikan
+      }
       toast.error(
-        err instanceof Error ? err.message : "Gagal mendeteksi lokasi perangkat."
+        `${err instanceof Error ? err.message : "Gagal mendeteksi lokasi perangkat."} Zona waktu disesuaikan otomatis dari perangkat (${deviceTz}).`
       );
     } finally {
       setDetectingLoc(false);
@@ -111,25 +129,19 @@ export default function ProfileSettingsPage() {
     setSaving(true);
     try {
       const trimmedLoc = locationLabel.trim() || null;
-      const locChangedFromProfile =
-        trimmedLoc !== (profile?.locationLabel || null) ||
-        timezone !== (profile?.timezone || DEFAULT_TIMEZONE);
+      const labelChanged = trimmedLoc !== (profile?.locationLabel || null);
       const nextSource =
-        trimmedLoc === null
-          ? null
-          : locChangedFromProfile
-            ? "manual"
-            : locationSource;
+        trimmedLoc === null ? null : labelChanged ? "manual" : locationSource;
 
+      // Zona waktu TIDAK dikirim: selalu otomatis mengikuti live location perangkat
       await apiFetch("/api/v1/users/me", {
         method: "PATCH",
         body: JSON.stringify({
           name: name.trim(),
           phoneNumber: phoneNumber.trim() || null,
-          timezone,
           locationLabel: trimmedLoc,
-          locationLat: locChangedFromProfile && trimmedLoc !== profile?.locationLabel ? null : locationLat,
-          locationLng: locChangedFromProfile && trimmedLoc !== profile?.locationLabel ? null : locationLng,
+          locationLat: labelChanged ? null : locationLat,
+          locationLng: labelChanged ? null : locationLng,
           locationSource: nextSource,
         }),
       });
@@ -227,21 +239,13 @@ export default function ProfileSettingsPage() {
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pf-tz">Zona Waktu Default</Label>
-                <NativeSelect
-                  id="pf-tz"
-                  value={timezone}
-                  onChange={(e) => {
-                    setTimezone(e.target.value);
-                    setLocationSource("manual");
-                  }}
-                >
-                  {TIMEZONE_OPTIONS.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Label>Zona Waktu (Otomatis)</Label>
+                <AutoTimezoneField
+                  timezone={timezone}
+                  source={locationSource === "gps" ? "gps" : "device"}
+                  detecting={detectingLoc}
+                  onRedetect={handleDetectLiveLocation}
+                />
               </div>
             </div>
 
@@ -288,8 +292,8 @@ export default function ProfileSettingsPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span>
-                  Anda bebas mengubah lokasi ini secara manual meskipun sudah terisi dari GPS.
-                  Pilihan manual tidak akan ditimpa otomatis.
+                  Anda bebas mengubah teks lokasi ini secara manual meskipun sudah terisi dari GPS.
+                  Zona waktu tetap otomatis mengikuti lokasi perangkat.
                 </span>
                 {mapsTarget && (
                   <a

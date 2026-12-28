@@ -17,7 +17,7 @@ const ITEMS = [
   {
     href: "/settings/profile",
     title: "Profil & Akun",
-    description: "Nama, foto, zona waktu, nomor telepon, verifikasi email, kuota, dan hapus akun.",
+    description: "Nama, lokasi perangkat (GPS/manual), zona waktu otomatis, nomor telepon, kuota, dan hapus akun.",
     icon: UserCircle2,
   },
   {

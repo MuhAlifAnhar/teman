@@ -1,4 +1,4 @@
-import { DEFAULT_TIMEZONE, TIMEZONE_OPTIONS } from "./constants";
+import { DEFAULT_TIMEZONE } from "./constants";
 
 export interface DetectedLocation {
   lat: number;
@@ -88,15 +88,46 @@ export function inferIndonesianTimezone(
   return null;
 }
 
+export function isValidTimeZone(tz: string | null | undefined): boolean {
+  if (!tz) return false;
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Zona waktu perangkat (diatur otomatis oleh OS berdasarkan jaringan/lokasi).
+ */
 export function detectBrowserTimezone(): string {
   try {
     const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const supported = TIMEZONE_OPTIONS.some((t) => t.value === resolved);
-    if (supported) return resolved;
+    if (isValidTimeZone(resolved)) return resolved;
   } catch {
     // fallback di bawah
   }
   return DEFAULT_TIMEZONE;
+}
+
+/**
+ * Deteksi zona waktu otomatis dari live location (GPS).
+ * Jika izin GPS ditolak / tidak tersedia, otomatis memakai zona waktu perangkat.
+ */
+export async function detectTimezoneFromLiveLocation(): Promise<{
+  timezone: string;
+  source: "gps" | "device";
+  coords: { lat: number; lng: number; accuracy: number } | null;
+}> {
+  const deviceTz = detectBrowserTimezone();
+  try {
+    const coords = await requestBrowserCoordinates();
+    const tz = inferIndonesianTimezone(coords.lat, coords.lng) ?? deviceTz;
+    return { timezone: tz, source: "gps", coords };
+  } catch {
+    return { timezone: deviceTz, source: "device", coords: null };
+  }
 }
 
 export function requestBrowserCoordinates(): Promise<{

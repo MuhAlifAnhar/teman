@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { handleApiError, requireAuth } from "@/lib/auth/server";
-import { DEFAULT_TIMEZONE } from "@/lib/constants";
 import { inferIndonesianTimezone } from "@/lib/location";
 import { enforceRateLimit } from "@/lib/usage";
 import { reverseLocationSchema } from "@/lib/validation";
@@ -32,7 +31,7 @@ export async function POST(req: Request) {
     const { lat, lng } = reverseLocationSchema.parse(body);
 
     const fallbackLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    const fallbackTz = inferIndonesianTimezone(lat, lng) ?? DEFAULT_TIMEZONE;
+    const fallbackTz = inferIndonesianTimezone(lat, lng);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);

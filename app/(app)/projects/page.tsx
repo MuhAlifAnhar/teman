@@ -23,7 +23,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api/client";
 import { PRIORITY_META, PROJECT_STATUS_META } from "@/lib/constants";
-import { formatIndonesianDate } from "@/lib/datetime";
+import { formatIndonesianDate, formatLocalDateKey, localInputToUtcIso } from "@/lib/datetime";
 import type { ActivityPriority, Project, ProjectStatus } from "@/lib/types";
 
 export default function ProjectsPage() {
@@ -77,7 +77,7 @@ export default function ProjectsPage() {
     setTitle(p.title);
     setDescription(p.description || "");
     setClientName(p.clientName || "");
-    setDeadline(p.deadline ? p.deadline.slice(0, 10) : "");
+    setDeadline(p.deadline ? formatLocalDateKey(new Date(p.deadline), tz) : "");
     setPriority(p.priority);
     setStatus(p.status);
     setProgress(p.progress || 0);
@@ -92,7 +92,7 @@ export default function ProjectsPage() {
         title: title.trim(),
         description: description.trim(),
         clientName: clientName.trim() || null,
-        deadline: deadline ? new Date(`${deadline}T17:00:00+08:00`).toISOString() : null,
+        deadline: deadline ? localInputToUtcIso(`${deadline}T17:00`, tz) : null,
         priority,
         status,
         progress: Number(progress),

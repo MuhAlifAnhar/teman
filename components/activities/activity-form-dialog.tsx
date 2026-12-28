@@ -24,10 +24,16 @@ import {
   PRIORITY_META,
   RECURRENCE_LABELS,
   STATUS_META,
-  TIMEZONE_OPTIONS,
 } from "@/lib/constants";
-import { localInputToUtcIso, utcIsoToLocalInput } from "@/lib/datetime";
-import { formatCoordsLabel, requestBrowserCoordinates } from "@/lib/location";
+import { AutoTimezoneField, type AutoTimezoneSource } from "@/components/shared/auto-timezone-field";
+import { getTimezoneAbbr, localInputToUtcIso, utcIsoToLocalInput } from "@/lib/datetime";
+import {
+  detectBrowserTimezone,
+  detectTimezoneFromLiveLocation,
+  formatCoordsLabel,
+  inferIndonesianTimezone,
+  requestBrowserCoordinates,
+} from "@/lib/location";
 import { getGoogleMapsUrl } from "@/lib/utils";
 import type {
   Activity,
@@ -75,6 +81,8 @@ export function ActivityFormDialog({
   const [category, setCategory] = React.useState<ActivityCategory>("teaching");
   const [description, setDescription] = React.useState("");
   const [tz, setTz] = React.useState(timezone);
+  const [tzSource, setTzSource] = React.useState<AutoTimezoneSource>("profile");
+  const [detectingTz, setDetectingTz] = React.useState(false);
   const [startLocal, setStartLocal] = React.useState("");
   const [endLocal, setEndLocal] = React.useState("");
   const [allDay, setAllDay] = React.useState(false);
@@ -96,11 +104,13 @@ export function ActivityFormDialog({
   React.useEffect(() => {
     if (!open) return;
     if (activity) {
-      const useTz = activity.timezone || timezone || DEFAULT_TIMEZONE;
+      // Zona waktu selalu otomatis mengikuti live location pengguna saat ini
+      const useTz = timezone || activity.timezone || DEFAULT_TIMEZONE;
       setTitle(activity.title);
       setCategory(activity.category);
       setDescription(activity.description || "");
       setTz(useTz);
+      setTzSource("profile");
       setStartLocal(utcIsoToLocalInput(activity.startAt, useTz));
       setEndLocal(utcIsoToLocalInput(activity.endAt || activity.startAt, useTz));
       setAllDay(Boolean(activity.allDay));
@@ -125,6 +135,7 @@ export function ActivityFormDialog({
       setCategory(draft?.category || "teaching");
       setDescription(draft?.description || "");
       setTz(timezone || DEFAULT_TIMEZONE);
+      setTzSource("profile");
       setStartLocal(
         draft?.startAt
           ? utcIsoToLocalInput(new Date(draft.startAt).toISOString(), timezone)
@@ -158,13 +169,48 @@ export function ActivityFormDialog({
     setChecklistInput("");
   };
 
+  const handleRedetectTimezone = async () => {
+    setDetectingTz(true);
+    try {
+      const result = await detectTimezoneFromLiveLocation();
+      let nextTz = result.timezone;
+      if (result.coords) {
+        try {
+          const rev = await apiFetch<{ timezone: string | null }>(
+            "/api/v1/location/reverse",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                lat: result.coords.lat,
+                lng: result.coords.lng,
+              }),
+            }
+          );
+          if (rev.timezone) nextTz = rev.timezone;
+        } catch {
+          // Gunakan hasil inferensi koordinat
+        }
+      }
+      setTz(nextTz);
+      setTzSource(result.source);
+      toast.success(
+        `Zona waktu otomatis diperbarui: ${getTimezoneAbbr(nextTz)} (${nextTz}).`
+      );
+    } finally {
+      setDetectingTz(false);
+    }
+  };
+
   const handleUseCurrentLocation = async () => {
     setLocating(true);
     try {
       const coords = await requestBrowserCoordinates();
       let label = formatCoordsLabel(coords.lat, coords.lng);
+      let nextTz =
+        inferIndonesianTimezone(coords.lat, coords.lng) ??
+        detectBrowserTimezone();
       try {
-        const rev = await apiFetch<{ label: string; timezone: string }>(
+        const rev = await apiFetch<{ label: string; timezone: string | null }>(
           "/api/v1/location/reverse",
           {
             method: "POST",
@@ -172,11 +218,16 @@ export function ActivityFormDialog({
           }
         );
         if (rev.label) label = rev.label;
+        if (rev.timezone) nextTz = rev.timezone;
       } catch {
         // Fallback ke koordinat
       }
       setLocation(label);
-      toast.success("Lokasi saat ini berhasil diisi. Anda tetap bisa mengubahnya.");
+      setTz(nextTz);
+      setTzSource("gps");
+      toast.success(
+        `Lokasi saat ini & zona waktu (${getTimezoneAbbr(nextTz)}) berhasil diisi.`
+      );
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Gagal mendapatkan lokasi perangkat."
@@ -344,7 +395,7 @@ export function ActivityFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="act-start">Mulai *</Label>
               <Input
@@ -364,21 +415,15 @@ export function ActivityFormDialog({
                 onChange={(e) => setEndLocal(e.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="act-tz">Zona Waktu</Label>
-              <NativeSelect
-                id="act-tz"
-                value={tz}
-                onChange={(e) => setTz(e.target.value)}
-              >
-                {TIMEZONE_OPTIONS.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.value}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
           </div>
+          <AutoTimezoneField
+            timezone={tz}
+            source={tzSource}
+            detecting={detectingTz}
+            onRedetect={handleRedetectTimezone}
+            inline
+            className="-mt-1"
+          />
 
           <div className="flex flex-wrap items-center gap-5 pt-0.5">
             <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">

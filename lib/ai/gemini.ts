@@ -436,7 +436,7 @@ PETA MENU & FITUR TEMAN YANG AKURAT (JANGAN mengarang halaman di luar daftar ini
   5. Rencana Persiapan (linimasa persiapan & antisipasi risiko).
 - Notifikasi (/notifications): Riwayat pengiriman WhatsApp ApiWa dan tab log Push Notification (FCM).
 - Pengaturan (/settings): Pusat pengaturan akun & integrasi:
-  - Profil & Akun (/settings/profile): ubah nama, nomor WA, zona waktu (default Asia/Makassar / WITA), cek kuota bulanan, status verifikasi email, dan hapus akun permanen.
+  - Profil & Akun (/settings/profile): ubah nama, nomor WA, lokasi perangkat (deteksi GPS otomatis & tetap bisa diubah manual), zona waktu otomatis mengikuti lokasi perangkat (WIB/WITA/WIT/dll.), cek kuota bulanan, status verifikasi email, dan hapus akun permanen.
   - Notifikasi & Push Perangkat (/settings/notifications): aktifkan Web Push (FCM) di browser/HP, multi-device (kelola/hapus perangkat aktif), 7 kategori notifikasi, jam tenang (quiet hours), dan tombol Test Notification.
   - Pengaturan Pengingat (/settings/reminders): toggle kanal WhatsApp/Push, interval default (3 hari hingga 30 menit sebelumnya), tambah interval kustom, deduplikasi otomatis (1 hari = 24 jam), dan jam tenang.
   - Integrasi WhatsApp (/settings/whatsapp): hubungkan nomor WA (otomatis normalisasi 08xx → 628xx), Group ID opsional, Cek Nomor (cekWhatsappNumber), dan Kirim Pesan Uji. Catatan: ApiWa saat ini outbound-only (kirim pengingat keluar, belum membaca balasan chat masuk).

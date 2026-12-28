@@ -27,7 +27,14 @@ export default function CalendarPage() {
   const [selectedDayKey, setSelectedDayKey] = React.useState<string>(() =>
     formatLocalDateKey(new Date(), "Asia/Makassar")
   );
+  const hasPickedDayRef = React.useRef(false);
   const [createOpen, setCreateOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!hasPickedDayRef.current) {
+      setSelectedDayKey(formatLocalDateKey(new Date(), tz));
+    }
+  }, [tz]);
 
   const year = cursorDate.getFullYear();
   const month = cursorDate.getMonth();
@@ -117,6 +124,7 @@ export default function CalendarPage() {
               variant="outline"
               size="sm"
               onClick={() => {
+                hasPickedDayRef.current = true;
                 const now = new Date();
                 setCursorDate(now);
                 setSelectedDayKey(formatLocalDateKey(now, tz));
@@ -153,7 +161,10 @@ export default function CalendarPage() {
                 <button
                   key={cell.key}
                   type="button"
-                  onClick={() => setSelectedDayKey(cell.key)}
+                  onClick={() => {
+                    hasPickedDayRef.current = true;
+                    setSelectedDayKey(cell.key);
+                  }}
                   className={cn(
                     "min-h-[82px] sm:min-h-[96px] border-b border-r border-slate-100 p-1.5 text-left align-top transition cursor-pointer hover:bg-indigo-50/40",
                     !cell.inMonth && "bg-slate-50/60 text-slate-400",

@@ -67,11 +67,11 @@ export default function ActivityDetailPage() {
   const [uploading, setUploading] = React.useState(false);
   const [testingWa, setTestingWa] = React.useState(false);
 
-  const tz =
-    activity?.timezone ||
+  const userTz =
     preferences?.timezone ||
     profile?.timezone ||
     "Asia/Makassar";
+  const tz = activity?.timezone || userTz;
 
   const loadDetail = React.useCallback(async () => {
     try {
@@ -670,7 +670,7 @@ export default function ActivityDetailPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         activity={activity}
-        timezone={tz}
+        timezone={userTz}
         projects={projects}
         onSaved={() => loadDetail()}
       />

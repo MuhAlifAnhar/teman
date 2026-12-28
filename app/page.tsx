@@ -149,7 +149,7 @@ export default function LandingPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Clock3 className="h-4 w-4 text-indigo-600" />
-                  Zona waktu Asia/Makassar (WITA)
+                  Zona waktu otomatis sesuai lokasi
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="h-4 w-4 text-sky-600" />

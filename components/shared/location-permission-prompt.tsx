@@ -7,7 +7,13 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
-import { formatCoordsLabel, requestBrowserCoordinates } from "@/lib/location";
+import { getTimezoneAbbr } from "@/lib/datetime";
+import {
+  detectBrowserTimezone,
+  formatCoordsLabel,
+  inferIndonesianTimezone,
+  requestBrowserCoordinates,
+} from "@/lib/location";
 
 const LIVE_REFRESH_STALE_MS = 15 * 60 * 1000;
 
@@ -17,19 +23,37 @@ export function LocationPermissionPrompt() {
   const [detecting, setDetecting] = React.useState(false);
   const checkedRef = React.useRef<string | null>(null);
 
+  const syncDeviceTimezoneIfNeeded = React.useCallback(async () => {
+    if (!firebaseUser || !profile) return;
+    const deviceTz = detectBrowserTimezone();
+    if (deviceTz && deviceTz !== profile.timezone) {
+      try {
+        await apiFetch("/api/v1/users/me", {
+          method: "PATCH",
+          body: JSON.stringify({ timezone: deviceTz }),
+        });
+        await refreshProfile();
+      } catch {
+        // Non-blocking
+      }
+    }
+  }, [firebaseUser, profile, refreshProfile]);
+
   const syncLiveLocation = React.useCallback(
-    async (silent: boolean) => {
+    async (silent: boolean, timezoneOnly = false) => {
       if (!firebaseUser) return;
       if (!silent) setDetecting(true);
       try {
         const coords = await requestBrowserCoordinates();
         let label = formatCoordsLabel(coords.lat, coords.lng);
-        let timezone: string | undefined;
+        let timezone =
+          inferIndonesianTimezone(coords.lat, coords.lng) ??
+          detectBrowserTimezone();
 
         try {
           const rev = await apiFetch<{
             label: string;
-            timezone: string;
+            timezone: string | null;
           }>("/api/v1/location/reverse", {
             method: "POST",
             body: JSON.stringify({ lat: coords.lat, lng: coords.lng }),
@@ -37,7 +61,18 @@ export function LocationPermissionPrompt() {
           if (rev.label) label = rev.label;
           if (rev.timezone) timezone = rev.timezone;
         } catch {
-          // Gunakan koordinat jika reverse geocoding gagal sementara
+          // Gunakan hasil inferensi koordinat / zona waktu perangkat
+        }
+
+        if (timezoneOnly) {
+          if (profile && timezone !== profile.timezone) {
+            await apiFetch("/api/v1/users/me", {
+              method: "PATCH",
+              body: JSON.stringify({ timezone }),
+            });
+            await refreshProfile();
+          }
+          return;
         }
 
         await apiFetch("/api/v1/users/me", {
@@ -47,7 +82,7 @@ export function LocationPermissionPrompt() {
             locationLat: coords.lat,
             locationLng: coords.lng,
             locationSource: "gps",
-            ...(timezone ? { timezone } : {}),
+            timezone,
           }),
         });
 
@@ -55,11 +90,14 @@ export function LocationPermissionPrompt() {
         setVisible(false);
         if (!silent) {
           toast.success(
-            `Lokasi terdeteksi: ${label}. Anda tetap bisa mengubahnya kapan saja di Profil.`
+            `Lokasi terdeteksi: ${label} (zona waktu otomatis: ${getTimezoneAbbr(timezone)}).`
           );
         }
       } catch (err) {
-        if (!silent) {
+        if (silent) {
+          await syncDeviceTimezoneIfNeeded();
+        } else {
+          await syncDeviceTimezoneIfNeeded();
           toast.error(
             err instanceof Error
               ? err.message
@@ -71,20 +109,15 @@ export function LocationPermissionPrompt() {
         if (!silent) setDetecting(false);
       }
     },
-    [firebaseUser, refreshProfile]
+    [firebaseUser, profile, refreshProfile, syncDeviceTimezoneIfNeeded]
   );
 
   React.useEffect(() => {
     if (!firebaseUser || !profile) return;
     if (checkedRef.current === firebaseUser.uid) return;
-    if (typeof window === "undefined" || !("geolocation" in navigator)) return;
+    if (typeof window === "undefined") return;
 
     checkedRef.current = firebaseUser.uid;
-
-    // Hormati pilihan manual pengguna — jangan menimpa otomatis
-    if (profile.locationSource === "manual") {
-      return;
-    }
 
     const storageKey = `teman_location_prompt_dismissed_${firebaseUser.uid}`;
     const dismissed = window.sessionStorage.getItem(storageKey) === "1";
@@ -96,18 +129,29 @@ export function LocationPermissionPrompt() {
       !profile.locationLabel || Date.now() - lastUpdatedMs > LIVE_REFRESH_STALE_MS;
 
     const checkPermission = async () => {
+      if (!("geolocation" in navigator)) {
+        await syncDeviceTimezoneIfNeeded();
+        return;
+      }
+
       try {
         if ("permissions" in navigator && navigator.permissions.query) {
           const status = await navigator.permissions.query({
             name: "geolocation",
           });
           if (status.state === "granted") {
-            if (isStale) {
-              await syncLiveLocation(true);
+            if (profile.locationSource === "manual") {
+              // Hormati teks lokasi manual user; tetap perbarui zona waktu dari GPS
+              await syncLiveLocation(true, true);
+            } else if (isStale) {
+              await syncLiveLocation(true, false);
+            } else {
+              await syncDeviceTimezoneIfNeeded();
             }
             return;
           }
           if (status.state === "denied") {
+            await syncDeviceTimezoneIfNeeded();
             return;
           }
         }
@@ -115,13 +159,20 @@ export function LocationPermissionPrompt() {
         // Fallback jika Permissions API tidak mendukung geolocation (mis. iOS Safari lama)
       }
 
-      if (!dismissed && !profile.locationLabel) {
+      // Sinkronkan zona waktu perangkat terlebih dahulu meski GPS belum diizinkan
+      await syncDeviceTimezoneIfNeeded();
+
+      if (
+        !dismissed &&
+        !profile.locationLabel &&
+        profile.locationSource !== "manual"
+      ) {
         setVisible(true);
       }
     };
 
     checkPermission();
-  }, [firebaseUser, profile, syncLiveLocation]);
+  }, [firebaseUser, profile, syncLiveLocation, syncDeviceTimezoneIfNeeded]);
 
   const handleDismiss = () => {
     if (firebaseUser && typeof window !== "undefined") {
@@ -141,7 +192,7 @@ export function LocationPermissionPrompt() {
         <MapPin className="h-4 w-4 shrink-0 text-indigo-600 mt-0.5 sm:mt-0" />
         <p className="leading-relaxed">
           Aktifkan <strong>lokasi perangkat (GPS)</strong> agar TEMAN dapat mendeteksi
-          kota &amp; zona waktu Anda secara otomatis. Anda tetap bisa mengubahnya secara
+          kota &amp; zona waktu Anda secara otomatis. Teks lokasi tetap bisa diubah
           manual kapan saja.
         </p>
       </div>
@@ -149,7 +200,7 @@ export function LocationPermissionPrompt() {
         <Button
           size="sm"
           loading={detecting}
-          onClick={() => syncLiveLocation(false)}
+          onClick={() => syncLiveLocation(false, false)}
           className="h-8 text-xs"
         >
           <LocateFixed className="h-3.5 w-3.5" />
@@ -157,7 +208,7 @@ export function LocationPermissionPrompt() {
         </Button>
         <Button variant="outline" size="sm" asChild className="h-8 text-xs bg-white">
           <Link href="/settings/profile" onClick={handleDismiss}>
-            Atur Manual
+            Ubah Lokasi
           </Link>
         </Button>
         <button
