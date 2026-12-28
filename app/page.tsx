@@ -1,13 +1,19 @@
 import Link from "next/link";
 import {
+  AlarmClock,
   ArrowRight,
+  Bell,
   BellRing,
+  CalendarClock,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   Clock3,
   FolderKanban,
+  ListChecks,
   MessageCircle,
+  MoonStar,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Users,
@@ -27,14 +33,140 @@ const SEGMENTS = [
 ];
 
 const REMINDER_STEPS = [
-  { time: "H-3 Hari", note: "Persiapan awal" },
-  { time: "H-2 Hari", note: "Cek kelengkapan" },
-  { time: "H-1 Hari", note: "Persiapan akhir" },
-  { time: "H-12 Jam", note: "Cek kesiapan" },
-  { time: "H-6 Jam", note: "Pengingat rutin" },
-  { time: "H-3 Jam", note: "Persiapan kegiatan" },
-  { time: "H-1 Jam", note: "Pengingat segera" },
-  { time: "H-30 Menit", note: "Pengingat terakhir" },
+  {
+    step: "01",
+    time: "H-3 Hari",
+    title: "Persiapan awal",
+    note: "Mulai siapkan materi, alat, atau kebutuhan utama.",
+    phase: "Persiapan",
+    progress: 16,
+    icon: CalendarClock,
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    iconClass: "bg-indigo-50 text-indigo-600 ring-indigo-100",
+    barClass: "from-indigo-400 to-indigo-500",
+    cardHover: "hover:border-indigo-300 hover:shadow-indigo-100/70",
+    dotClass: "bg-indigo-500",
+  },
+  {
+    step: "02",
+    time: "H-2 Hari",
+    title: "Cek kelengkapan",
+    note: "Pastikan dokumen, link, atau tim sudah terkumpul.",
+    phase: "Persiapan",
+    progress: 28,
+    icon: ClipboardCheck,
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    iconClass: "bg-indigo-50 text-indigo-600 ring-indigo-100",
+    barClass: "from-indigo-500 to-indigo-600",
+    cardHover: "hover:border-indigo-300 hover:shadow-indigo-100/70",
+    dotClass: "bg-indigo-500",
+  },
+  {
+    step: "03",
+    time: "H-1 Hari",
+    title: "Persiapan akhir",
+    note: "Tinjau ulang checklist yang belum tercentang.",
+    phase: "Persiapan",
+    progress: 42,
+    icon: ListChecks,
+    badgeClass: "bg-violet-50 text-violet-700 border-violet-200/80",
+    iconClass: "bg-violet-50 text-violet-600 ring-violet-100",
+    barClass: "from-indigo-500 to-violet-500",
+    cardHover: "hover:border-violet-300 hover:shadow-violet-100/70",
+    dotClass: "bg-violet-500",
+  },
+  {
+    step: "04",
+    time: "H-12 Jam",
+    title: "Cek kesiapan",
+    note: "Evaluasi akhir sebelum beristirahat atau berangkat.",
+    phase: "Kesiapan",
+    progress: 56,
+    icon: ShieldCheck,
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200/80",
+    iconClass: "bg-sky-50 text-sky-600 ring-sky-100",
+    barClass: "from-sky-400 to-sky-500",
+    cardHover: "hover:border-sky-300 hover:shadow-sky-100/70",
+    dotClass: "bg-sky-500",
+  },
+  {
+    step: "05",
+    time: "H-6 Jam",
+    title: "Pengingat rutin",
+    note: "Jaga fokus agar jadwal tetap masuk rencana hari ini.",
+    phase: "Kesiapan",
+    progress: 68,
+    icon: Bell,
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200/80",
+    iconClass: "bg-sky-50 text-sky-600 ring-sky-100",
+    barClass: "from-sky-500 to-cyan-500",
+    cardHover: "hover:border-sky-300 hover:shadow-sky-100/70",
+    dotClass: "bg-cyan-500",
+  },
+  {
+    step: "06",
+    time: "H-3 Jam",
+    title: "Persiapan kegiatan",
+    note: "Waktunya bersiap menuju lokasi atau buka ruang meet.",
+    phase: "Kesiapan",
+    progress: 80,
+    icon: Clock3,
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200/80",
+    iconClass: "bg-blue-50 text-blue-600 ring-blue-100",
+    barClass: "from-blue-500 to-indigo-500",
+    cardHover: "hover:border-blue-300 hover:shadow-blue-100/70",
+    dotClass: "bg-blue-600",
+  },
+  {
+    step: "07",
+    time: "H-1 Jam",
+    title: "Pengingat segera",
+    note: "Selesaikan hal kecil dan pastikan koneksi siap.",
+    phase: "Final",
+    progress: 90,
+    icon: AlarmClock,
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200/80",
+    iconClass: "bg-amber-50 text-amber-600 ring-amber-100",
+    barClass: "from-amber-400 to-amber-500",
+    cardHover: "hover:border-amber-300 hover:shadow-amber-100/70",
+    dotClass: "bg-amber-500",
+  },
+  {
+    step: "08",
+    time: "H-30 Menit",
+    title: "Pengingat terakhir",
+    note: "Tiba di lokasi atau bergabung dengan tenang & tepat waktu.",
+    phase: "Final",
+    progress: 100,
+    icon: BellRing,
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    iconClass: "bg-emerald-50 text-emerald-600 ring-emerald-100",
+    barClass: "from-emerald-400 to-emerald-600",
+    cardHover: "hover:border-emerald-300 hover:shadow-emerald-100/70",
+    dotClass: "bg-emerald-500",
+    isFinal: true,
+  },
+];
+
+const REMINDER_GUARANTEES = [
+  {
+    icon: ShieldCheck,
+    title: "Deduplikasi otomatis",
+    description: "Interval sama (mis. 1 hari = 24 jam) cukup terkirim sekali.",
+    color: "text-indigo-600 bg-indigo-50",
+  },
+  {
+    icon: MoonStar,
+    title: "Jam tenang (Quiet Hours)",
+    description: "Tunda atau lewati notifikasi selama jam istirahat Anda.",
+    color: "text-violet-600 bg-violet-50",
+  },
+  {
+    icon: RefreshCw,
+    title: "Hitung ulang instan",
+    description: "Saat jadwal berubah, pengingat lama otomatis diperbarui.",
+    color: "text-emerald-600 bg-emerald-50",
+  },
 ];
 
 const FEATURES = [
@@ -232,30 +364,166 @@ export default function LandingPage() {
       </section>
 
       {/* Reminder Engine Timeline */}
-      <section id="pengingat" className="bg-white border-y border-slate-200/70">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="max-w-2xl mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              Smart Reminder Engine
-            </p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Pengingat bertahap tanpa kirim ganda.
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-slate-600">
-              Atur setiap interval, tambahkan pengingat kustom, aktifkan jam tenang, dan biarkan
-              TEMAN menghitung ulang otomatis jika jadwal berubah.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {REMINDER_STEPS.map((s) => (
-              <div
-                key={s.time}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
-              >
-                <p className="text-sm font-bold text-indigo-700 tabular-nums">{s.time}</p>
-                <p className="mt-1 text-xs text-slate-600">{s.note}</p>
+      <section
+        id="pengingat"
+        className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50/60 to-white border-y border-slate-200/70"
+      >
+        {/* Ambient soft glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[48rem] -translate-x-1/2 rounded-full bg-indigo-100/50 blur-3xl"
+        />
+
+        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-22">
+          {/* Header */}
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-700 shadow-2xs">
+                <BellRing className="h-3.5 w-3.5" />
+                Smart Reminder Engine
               </div>
-            ))}
+              <h2 className="mt-3.5 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Pengingat bertahap{" "}
+                <span className="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
+                  tanpa kirim ganda.
+                </span>
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                Atur setiap interval, tambahkan pengingat kustom, aktifkan jam tenang, dan biarkan
+                TEMAN menghitung ulang otomatis setiap kali jadwal berubah.
+              </p>
+            </div>
+
+            {/* Legend Fase */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/70 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-2xs">
+                <span className="h-2 w-2 rounded-full bg-indigo-500" />
+                Persiapan
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/70 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-2xs">
+                <span className="h-2 w-2 rounded-full bg-sky-500" />
+                Kesiapan
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-2xs">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Final
+              </span>
+            </div>
+          </div>
+
+          {/* Visual Countdown Track (desktop) */}
+          <div className="hidden md:block mb-7 px-2">
+            <div className="relative flex items-center justify-between">
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gradient-to-r from-indigo-200 via-sky-300 via-70% to-emerald-300"
+              />
+              {REMINDER_STEPS.map((s) => (
+                <div key={s.step} className="relative z-10 flex flex-col items-center gap-1.5">
+                  <span
+                    className={`relative flex h-3.5 w-3.5 items-center justify-center rounded-full ring-4 ring-white shadow-xs ${s.dotClass}`}
+                  >
+                    {s.isFinal && (
+                      <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75" />
+                    )}
+                  </span>
+                </div>
+              ))}
+              <div className="relative z-10 flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-xs">
+                <CheckCircle2 className="h-3 w-3" />
+                Acara Dimulai
+              </div>
+            </div>
+          </div>
+
+          {/* Timeline Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {REMINDER_STEPS.map((s) => {
+              const Icon = s.icon;
+              return (
+                <div
+                  key={s.time}
+                  className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white/95 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+                    s.isFinal
+                      ? "border-emerald-200/90 ring-1 ring-emerald-100/80"
+                      : "border-slate-200/80"
+                  } ${s.cardHover}`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 transition-transform duration-200 group-hover:scale-105 ${s.iconClass}`}
+                      >
+                        <Icon className="h-4.5 w-4.5" />
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${s.badgeClass}`}
+                        >
+                          {s.phase}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
+                          {s.step}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <p className="text-lg font-bold tracking-tight text-slate-900 tabular-nums">
+                        {s.time}
+                      </p>
+                      {s.isFinal && (
+                        <span className="relative flex h-2 w-2" aria-hidden="true">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-slate-700">
+                      {s.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                      {s.note}
+                    </p>
+                  </div>
+
+                  {/* Mini readiness progress bar */}
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2.5">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full bg-gradient-to-r transition-all duration-300 ${s.barClass}`}
+                        style={{ width: `${s.progress}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                      {s.progress}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Engine Guarantees Strip */}
+          <div className="mt-8 grid gap-4 sm:grid-cols-3 rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-xs">
+            {REMINDER_GUARANTEES.map((g) => {
+              const Icon = g.icon;
+              return (
+                <div key={g.title} className="flex items-start gap-3">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${g.color}`}
+                  >
+                    <Icon className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900">{g.title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                      {g.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
