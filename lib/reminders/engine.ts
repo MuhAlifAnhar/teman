@@ -548,20 +548,27 @@ export async function processDueReminders(options?: {
   let sent = 0;
   let failed = 0;
   let skipped = 0;
-  const nowMs = Date.now();
 
-  const snap = await db
-    .collection(COLLECTIONS.REMINDERS)
-    .where("status", "in", ["pending", "processing"])
-    .limit(Math.max(BATCH_SIZE, maxTotal * 4))
-    .get();
+  // Gunakan composite index (status ASC, scheduledAt ASC) yang sudah ter-deploy
+  // agar saat tidak ada reminder jatuh tempo, read Firestore minimal (hemat kuota Spark 50K/hari).
+  const [pendingSnap, processingSnap] = await Promise.all([
+    db
+      .collection(COLLECTIONS.REMINDERS)
+      .where("status", "==", "pending")
+      .where("scheduledAt", "<=", nowIso)
+      .orderBy("scheduledAt", "asc")
+      .limit(maxTotal)
+      .get(),
+    db
+      .collection(COLLECTIONS.REMINDERS)
+      .where("status", "==", "processing")
+      .where("scheduledAt", "<=", nowIso)
+      .orderBy("scheduledAt", "asc")
+      .limit(BATCH_SIZE)
+      .get(),
+  ]);
 
-  const dueDocs = snap.docs
-    .filter((doc) => {
-      const r = doc.data() as Reminder;
-      const schedMs = new Date(r.scheduledAt).getTime();
-      return !Number.isNaN(schedMs) && schedMs <= nowMs;
-    })
+  const dueDocs = [...pendingSnap.docs, ...processingSnap.docs]
     .sort((a, b) => {
       const ta = new Date((a.data() as Reminder).scheduledAt).getTime();
       const tb = new Date((b.data() as Reminder).scheduledAt).getTime();
